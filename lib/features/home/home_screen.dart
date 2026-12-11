@@ -24,6 +24,11 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('Archery Tracking'),
         actions: [
           IconButton(
+            tooltip: 'Entrenar eliminatoria',
+            icon: const Icon(Icons.emoji_events_outlined),
+            onPressed: () => context.go('/elimination'),
+          ),
+          IconButton(
             tooltip: 'Progreso',
             icon: const Icon(Icons.show_chart),
             onPressed: () => context.go('/progress'),
