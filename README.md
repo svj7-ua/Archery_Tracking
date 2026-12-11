@@ -34,6 +34,49 @@ lib/widgets/   pintado de la diana
 test/          tests de dominio, repositorio y pantallas
 ```
 
+## Instalación
+
+### Opción A: instalar el APK en tu móvil Android
+
+1. Compila el APK (ver «Compilar» más abajo) o copia
+   `build/app/outputs/flutter-apk/app-release.apk` al móvil.
+2. En el móvil, abre el archivo y permite «Instalar apps de origen
+   desconocido» para la app desde la que lo abras (Ajustes → Seguridad).
+3. Pulsa **Instalar** y abre «Archery Tracking».
+
+### Opción B: ejecutar desde el código (móvil conectado o emulador)
+
+1. Instala [Flutter](https://docs.flutter.dev/get-started/install) y Android
+   Studio (con las *Command-line Tools*). Acepta las licencias:
+   `flutter doctor --android-licenses`. Comprueba con `flutter doctor`.
+2. Clona el repositorio y entra en la carpeta del proyecto.
+3. Móvil: activa *Opciones de desarrollador* → *Depuración USB* y conéctalo.
+   Emulador: crea uno en Android Studio (Device Manager) o con
+   `flutter emulators --launch <id>`.
+4. Ejecuta:
+
+```powershell
+flutter pub get
+flutter devices      # comprueba que aparece tu dispositivo
+flutter run
+```
+
+### Compilar
+
+```powershell
+flutter build apk --release    # build/app/outputs/flutter-apk/app-release.apk
+flutter build apk --debug      # versión de depuración
+```
+
+Nota: si el proyecto y la caché de pub están en discos distintos de Windows,
+`android/gradle.properties` ya incluye `kotlin.incremental=false` para evitar
+un fallo de compilación de Kotlin.
+
+### iOS
+
+El código es compatible con iOS, pero compilar requiere un Mac con Xcode:
+`flutter build ios`.
+
 ## Desarrollo
 
 Requisitos en Windows: Flutter SDK, Android Studio (con cmdline-tools y
