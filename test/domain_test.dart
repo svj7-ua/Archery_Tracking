@@ -231,7 +231,7 @@ void main() {
     test('siempre respeta el rango del nivel y 3 flechas válidas', () {
       for (final style in MatchStyle.values) {
         for (final level in OpponentLevel.values) {
-          final opp = Opponent(level, style, math.Random(42));
+          final opp = Opponent(level, style, random: math.Random(42));
           final (lo, hi) = level.range(style);
           for (var i = 0; i < 500; i++) {
             final end = opp.shootEnd();
@@ -247,7 +247,7 @@ void main() {
     });
     test('a mayor nivel, mayor media y rango más estrecho', () {
       double mean(OpponentLevel l) {
-        final opp = Opponent(l, MatchStyle.sets, math.Random(7));
+        final opp = Opponent(l, MatchStyle.sets, random: math.Random(7));
         var sum = 0;
         for (var i = 0; i < 2000; i++) {
           sum += totalOf(opp.shootEnd());
@@ -267,7 +267,7 @@ void main() {
       }
     });
     test('la flecha de desempate es válida y tiene posición', () {
-      final opp = Opponent(OpponentLevel.olympic, MatchStyle.sets, math.Random(1));
+      final opp = Opponent(OpponentLevel.olympic, MatchStyle.sets, random: math.Random(1));
       for (var i = 0; i < 200; i++) {
         final a = opp.shootOffArrow();
         expect(a.hasPosition, true);
@@ -298,6 +298,102 @@ void main() {
       expect(t, contains('11/12/2026'));
       expect(t, contains('Total: 26/30'));
       expect(t, contains('Agrupación'));
+    });
+  });
+  group('correcciones de la revisión', () {
+    test('línea 8/7 en 122 cm (18,3 cm) vale 8 pese al redondeo', () {
+      expect(scoreArrow(wa122, 18.3, 0).value, 8);
+      expect(scoreArrow(wa122, 18.31, 0).value, 7);
+    });
+    test('compuesto en sala: bordes del 10 interior y del 10 exterior', () {
+      expect(scoreArrow(wa40, 1.0, 0, compoundInnerTen: true).isX, true);
+      expect(scoreArrow(wa40, 1.01, 0, compoundInnerTen: true).value, 9);
+      expect(scoreArrow(wa40, 2.0, 0, compoundInnerTen: true).value, 9);
+      expect(scoreArrow(wa40, 2.01, 0, compoundInnerTen: true).value, 9);
+    });
+    test('diana desconocida lanza FormatException', () {
+      expect(() => faceById('nope'), throwsFormatException);
+    });
+    test('el rival respeta el mínimo de la diana reducida y de la triple', () {
+      for (final face in [wa80Reduced, wa40Triple]) {
+        final opp = Opponent(
+          OpponentLevel.beginner,
+          MatchStyle.cumulative,
+          face: face,
+          random: math.Random(3),
+        );
+        for (var i = 0; i < 500; i++) {
+          for (final a in opp.shootEnd()) {
+            expect(a.value, greaterThanOrEqualTo(face.minValue));
+          }
+          final so = opp.shootOffArrow();
+          expect(so.value, inInclusiveRange(face.minValue, 10));
+        }
+      }
+    });
+    test('rival con 10 interior: todo 10 es X y el desempate respeta la regla', () {
+      final opp = Opponent(
+        OpponentLevel.olympic,
+        MatchStyle.cumulative,
+        face: wa40,
+        compoundInnerTen: true,
+        random: math.Random(5),
+      );
+      for (var i = 0; i < 300; i++) {
+        for (final a in opp.shootEnd()) {
+          if (a.value == 10) expect(a.isX, true);
+        }
+        final so = opp.shootOffArrow();
+        if (so.value == 10) expect(so.isX, true);
+      }
+    });
+    test('el rival olímpico acumulado también saca 30 / 29 en los extremos', () {
+      final opp = Opponent(
+        OpponentLevel.olympic,
+        MatchStyle.cumulative,
+        random: math.Random(11),
+      );
+      final seen = {for (var i = 0; i < 2000; i++) opp.sampleEndTotal()};
+      expect(seen, {29, 30});
+    });
+    test('desempate: X gana a un 10 normal sin distancias', () {
+      expect(
+        resolveShootOff(
+          userValue: 10,
+          opponentValue: 10,
+          userIsX: true,
+        ),
+        ShootOffOutcome.user,
+      );
+    });
+    test('no se puede jugar un set cuando toca desempate ni repetirlo', () {
+      final m = SetMatch()
+        ..playSet(a3(10, 10, 10), a3(9, 9, 9))
+        ..playSet(a3(9, 9, 9), a3(10, 10, 10))
+        ..playSet(a3(9, 9, 9), a3(9, 9, 9))
+        ..playSet(a3(10, 10, 10), a3(9, 9, 9))
+        ..playSet(a3(8, 8, 8), a3(9, 9, 9));
+      expect(() => m.playSet(a3(1, 1, 1), a3(1, 1, 1)), throwsStateError);
+      m.playShootOff(userValue: 8, opponentValue: 9);
+      expect(m.winner, Side.opponent);
+      expect(
+        () => m.playShootOff(userValue: 9, opponentValue: 8),
+        throwsStateError,
+      );
+    });
+    test('acumulada: la sexta tirada lanza error', () {
+      final m = CumulativeMatch();
+      for (var i = 0; i < 5; i++) {
+        m.playEnd(a3(10, 10, 9), a3(10, 9, 9));
+      }
+      expect(() => m.playEnd(a3(1, 1, 1), a3(1, 1, 1)), throwsStateError);
+    });
+    test('tanda con una tirada vacía no rompe deshacer', () {
+      const r = SessionRound(
+        RoundSpec(face: wa122, distanceM: 70, ends: 2, arrowsPerEnd: 3),
+        [End([])],
+      );
+      expect(r.withoutLastArrow().ends, isEmpty);
     });
   });
 }

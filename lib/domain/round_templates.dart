@@ -46,6 +46,7 @@ const roundTemplates = <RoundTemplate>[
   RoundTemplate(
     name: 'Sala 18 m triple (60 flechas)',
     indoor: true,
+    bows: [BowType.recurve, BowType.compound],
     rounds: [
       RoundSpec(face: wa40Triple, distanceM: 18, ends: 10, arrowsPerEnd: 3),
       RoundSpec(face: wa40Triple, distanceM: 18, ends: 10, arrowsPerEnd: 3),

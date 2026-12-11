@@ -13,11 +13,17 @@ ShootOffOutcome resolveShootOff({
   double? userDistCm,
   double? opponentDistCm,
   bool? userCloser,
+  bool userIsX = false,
+  bool opponentIsX = false,
 }) {
   if (userValue != opponentValue) {
     return userValue > opponentValue
         ? ShootOffOutcome.user
         : ShootOffOutcome.opponent;
+  }
+  // Mismo valor: una X (10 interior) gana a un 10 normal.
+  if (userIsX != opponentIsX) {
+    return userIsX ? ShootOffOutcome.user : ShootOffOutcome.opponent;
   }
   if (userDistCm != null && opponentDistCm != null) {
     if (userDistCm == opponentDistCm) return ShootOffOutcome.undecided;

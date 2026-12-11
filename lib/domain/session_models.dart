@@ -58,6 +58,7 @@ class SessionRound {
   int get arrowCount => arrows.length;
 
   bool get isComplete =>
+      ends.isNotEmpty &&
       ends.length == spec.ends &&
       ends.last.arrows.length == spec.arrowsPerEnd;
 
@@ -78,7 +79,9 @@ class SessionRound {
   SessionRound withoutLastArrow() {
     if (ends.isEmpty) return this;
     final last = ends.last.arrows;
-    if (last.length == 1) return SessionRound(spec, ends.sublist(0, ends.length - 1));
+    if (last.length <= 1) {
+      return SessionRound(spec, ends.sublist(0, ends.length - 1));
+    }
     return SessionRound(spec, [
       ...ends.sublist(0, ends.length - 1),
       End(last.sublist(0, last.length - 1)),
@@ -170,6 +173,7 @@ class ArcherySession {
   }
 
   Map<String, dynamic> toJson() => {
+    'schema': 1,
     'id': id,
     'date': date.toIso8601String(),
     'bow': bow.name,

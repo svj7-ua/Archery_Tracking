@@ -102,11 +102,14 @@ Arrow scoreArrow(
     0.0,
     math.sqrt(xCm * xCm + yCm * yCm) - arrowRadiusCm,
   );
-  if (r <= face.xRadiusCm) {
+  // Tolerancia para que una flecha exactamente en la línea (p. ej. 18,3 cm)
+  // no falle por redondeo de coma flotante (6,1 no es representable).
+  const eps = 1e-9;
+  if (r <= face.xRadiusCm + eps) {
     return Arrow(10, isX: true, xCm: xCm, yCm: yCm, spot: spot);
   }
   for (var v = 10; v >= face.minValue; v--) {
-    if (r <= face.ringOuterRadius(v)) {
+    if (r <= face.ringOuterRadius(v) + eps) {
       final value = (compoundInnerTen && v == 10) ? 9 : v;
       return Arrow(value, xCm: xCm, yCm: yCm, spot: spot);
     }

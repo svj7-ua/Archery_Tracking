@@ -49,9 +49,13 @@ class CumulativeMatch {
     double? userDistCm,
     double? opponentDistCm,
     bool? userCloser,
+    bool userIsX = false,
+    bool opponentIsX = false,
   }) {
     if (!needsShootOff) throw StateError('No procede un desempate');
     final o = resolveShootOff(
+      userIsX: userIsX,
+      opponentIsX: opponentIsX,
       userValue: userValue,
       opponentValue: opponentValue,
       userDistCm: userDistCm,

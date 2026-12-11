@@ -38,11 +38,23 @@ enum OpponentLevel {
 /// Rival simulado. Recibe un [math.Random] para poder fijar la semilla en
 /// los tests.
 class Opponent {
-  Opponent(this.level, this.style, [math.Random? random])
-    : _rnd = random ?? math.Random();
+  Opponent(
+    this.level,
+    this.style, {
+    this.face = wa122,
+    this.compoundInnerTen = false,
+    math.Random? random,
+  }) : _rnd = random ?? math.Random();
 
   final OpponentLevel level;
   final MatchStyle style;
+
+  /// Diana en la que se tira (el rival no puede sacar valores que no existen
+  /// en ella, p. ej. menos de 5 en la reducida de 80 cm).
+  final TargetFace face;
+
+  /// Compuesto en sala: todo 10 del rival es X (el 10 exterior valdría 9).
+  final bool compoundInnerTen;
   final math.Random _rnd;
 
   /// Total de una tirada: distribución triangular dentro del rango con la
@@ -52,10 +64,13 @@ class Opponent {
     if (lo == hi) return lo;
     final mode = lo + 0.7 * (hi - lo);
     final u = _rnd.nextDouble();
-    final f = (mode - lo) / (hi - lo);
-    final x = u < f
-        ? lo + math.sqrt(u * (hi - lo) * (mode - lo))
-        : hi - math.sqrt((1 - u) * (hi - lo) * (hi - mode));
+    // Se muestrea en [lo-0.5, hi+0.5] para que los extremos no tengan la
+    // mitad de probabilidad al redondear.
+    final a = lo - 0.5, b = hi + 0.5, m = mode;
+    final fc = (m - a) / (b - a);
+    final x = u < fc
+        ? a + math.sqrt(u * (b - a) * (m - a))
+        : b - math.sqrt((1 - u) * (b - a) * (b - m));
     return x.round().clamp(lo, hi);
   }
 
@@ -64,25 +79,28 @@ class Opponent {
     final total = sampleEndTotal();
     final values = [10, 10, 10];
     var deficit = 30 - total;
-    while (deficit > 0) {
+    // Ninguna flecha baja del mínimo que existe en la diana.
+    final floor = face.minValue;
+    var guard = 0;
+    while (deficit > 0 && guard++ < 1000) {
       final i = _rnd.nextInt(3);
-      if (values[i] > 0) {
+      if (values[i] > floor) {
         values[i]--;
         deficit--;
       }
     }
     final arrows = [
       for (final v in values)
-        v == 10 && _rnd.nextDouble() < level.xChance
+        v == 10 && (compoundInnerTen || _rnd.nextDouble() < level.xChance)
             ? const Arrow(10, isX: true)
-            : (v == 0 ? const Arrow.miss() : Arrow(v)),
+            : Arrow(v),
     ];
     arrows.sort((a, b) => b.sortKey.compareTo(a.sortKey));
     return arrows;
   }
 
   /// Flecha de desempate con posición (para comparar distancias al centro).
-  Arrow shootOffArrow({TargetFace face = wa122}) {
+  Arrow shootOffArrow() {
     final (lo, hi) = level.range(style);
     final meanArrow = (lo + hi) / 2 / 3;
     // Normal(meanArrow, 0.8) por Box-Muller.
@@ -92,8 +110,16 @@ class Opponent {
     final value = (meanArrow + 0.8 * g).round().clamp(face.minValue, 10);
     final inner = value == 10 ? 0.0 : face.ringOuterRadius(value + 1);
     final outer = face.ringOuterRadius(value);
-    final r = inner + _rnd.nextDouble() * (outer - inner);
+    // Radio uniforme por área dentro del anillo.
+    final r = math.sqrt(
+      inner * inner + _rnd.nextDouble() * (outer * outer - inner * inner),
+    );
     final angle = _rnd.nextDouble() * 2 * math.pi;
-    return scoreArrow(face, r * math.cos(angle), r * math.sin(angle));
+    return scoreArrow(
+      face,
+      r * math.cos(angle),
+      r * math.sin(angle),
+      compoundInnerTen: compoundInnerTen,
+    );
   }
 }

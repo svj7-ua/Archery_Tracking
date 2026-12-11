@@ -121,5 +121,11 @@ const allFaces = <TargetFace>[
 /// Distancias estándar seleccionables (m), de mayor a menor.
 const standardDistances = <int>[90, 70, 60, 50, 40, 30, 25, 18];
 
-TargetFace faceById(String id) =>
-    allFaces.firstWhere((f) => f.id == id, orElse: () => wa122);
+/// Lanza [FormatException] si el id no existe: así una sesión guardada con
+/// una diana desconocida no se reinterpreta en silencio como otra.
+TargetFace faceById(String id) {
+  for (final f in allFaces) {
+    if (f.id == id) return f;
+  }
+  throw FormatException('Diana desconocida: $id');
+}
