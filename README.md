@@ -91,3 +91,10 @@ flutter test
 flutter run                      # móvil/emulador Android conectado
 flutter run -d windows           # versión de escritorio
 ```
+
+## Licencia
+
+Código disponible bajo [PolyForm Strict 1.0.0](LICENSE): puedes leer el código y usarlo
+para fines no comerciales (personales, estudio, hobby, organizaciones sin ánimo de lucro),
+pero **no está permitido distribuirlo ni modificarlo** ni crear obras derivadas.
+No es una licencia de código abierto (open source) en sentido estricto.
