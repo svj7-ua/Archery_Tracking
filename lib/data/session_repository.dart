@@ -53,9 +53,9 @@ class SessionRepository {
       (_db.delete(_db.sessions)..where((t) => t.id.equals(id))).go();
 
   Future<ArcherySession?> byId(String id) async {
-    final row = await (_db.select(_db.sessions)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.sessions,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     return row == null ? null : _decode(row.json);
   }
 

@@ -59,9 +59,8 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
   Widget build(BuildContext context) {
     ref.listen(saveErrorProvider, (_, message) {
       if (message == null) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       ref.read(saveErrorProvider.notifier).clear();
     });
     ref.listen(activeSessionProvider, (prev, next) {
@@ -101,45 +100,60 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _TotalsBar(session: s),
-          Expanded(
-            child: _EndsList(
-              session: s,
-              currentRound: ri,
-              controller: _scroll,
-            ),
-          ),
-          if (ri != null) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: false,
-                    icon: Icon(Icons.dialpad),
-                    label: Text('Numérica'),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    icon: Icon(Icons.gps_fixed),
-                    label: Text('Posición'),
-                  ),
-                ],
-                selected: {_positionMode},
-                onSelectionChanged: (v) =>
-                    setState(() => _positionMode = v.first),
+      body: LayoutBuilder(
+        builder: (context, box) => Column(
+          children: [
+            _TotalsBar(session: s),
+            Expanded(
+              child: _EndsList(
+                session: s,
+                currentRound: ri,
+                controller: _scroll,
               ),
             ),
-            if (_positionMode)
-              PositionEntry(session: s, round: s.rounds[ri])
-            else
-              _Keypad(session: s, round: s.rounds[ri]),
-          ] else
-            _FinishedBar(session: s),
-        ],
+            if (ri != null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.dialpad),
+                      label: Text('Numérica'),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.gps_fixed),
+                      label: Text('Posición'),
+                    ),
+                  ],
+                  selected: {_positionMode},
+                  onSelectionChanged: (v) =>
+                      setState(() => _positionMode = v.first),
+                ),
+              ),
+              if (_positionMode)
+                PositionEntry(
+                  session: s,
+                  round: s.rounds[ri],
+                  // Alto disponible menos lo que ocupan totales, selectores,
+                  // zona de resultado y un mínimo de la lista de tiradas.
+                  maxSide:
+                      (box.maxHeight -
+                              90 -
+                              48 -
+                              (s.rounds[ri].spec.face.spots > 1 ? 48 : 0) -
+                              100 -
+                              110)
+                          .clamp(120.0, 300.0),
+                )
+              else
+                _Keypad(session: s, round: s.rounds[ri]),
+            ] else
+              _FinishedBar(session: s),
+          ],
+        ),
       ),
     );
   }
@@ -192,9 +206,8 @@ class _TotalsBar extends StatelessWidget {
             children: [
               Text(
                 avg.toStringAsFixed(2),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: cs.onPrimaryContainer,
-                ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(color: cs.onPrimaryContainer),
               ),
               Text('media', style: TextStyle(color: cs.onPrimaryContainer)),
             ],
@@ -391,10 +404,7 @@ class _Keypad extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final innerTen = session.compoundInnerTen;
-    final keys = keypadArrows(
-      round.spec.face,
-      compoundInnerTen: innerTen,
-    );
+    final keys = keypadArrows(round.spec.face, compoundInnerTen: innerTen);
     return SafeArea(
       top: false,
       child: Padding(

@@ -7,6 +7,7 @@ import 'package:archery_tracking/domain/match/opponent.dart';
 import 'package:archery_tracking/domain/match/set_match.dart';
 import 'package:archery_tracking/domain/scoring.dart';
 import 'package:archery_tracking/domain/session_models.dart';
+import 'package:archery_tracking/domain/session_validation.dart';
 import 'package:archery_tracking/domain/share_text.dart';
 import 'package:archery_tracking/domain/stats.dart';
 import 'package:archery_tracking/domain/target_faces.dart';
@@ -411,6 +412,66 @@ void main() {
     });
     test('compuesto en sala no ofrece un 10 aparte de la X', () {
       expect(labels(wa40Triple, inner: true), ['X', '9', '8', '7', '6', 'M']);
+    });
+  });
+
+  group('texto compartido y validación (revisión final)', () {
+    ArcherySession two() {
+      var s = ArcherySession(
+        id: 'two',
+        date: DateTime(2026, 12, 11),
+        bow: BowType.recurve,
+        rounds: const [
+          SessionRound(RoundSpec(face: wa122, distanceM: 70, ends: 1, arrowsPerEnd: 2)),
+          SessionRound(RoundSpec(face: wa80, distanceM: 30, ends: 1, arrowsPerEnd: 2)),
+        ],
+      );
+      s = s
+          .withArrow(scoreArrow(wa122, 10, 0))
+          .withArrow(scoreArrow(wa122, 12, 0))
+          .withArrow(scoreArrow(wa80, 1, 0))
+          .withArrow(scoreArrow(wa80, 2, 0));
+      return s;
+    }
+
+    test('la negrita es * en WhatsApp y ** en Discord', () {
+      final wa = buildShareText(two());
+      final dc = buildShareText(two(), discord: true);
+      expect(wa, contains('*Total: '));
+      expect(wa, isNot(contains('**')));
+      expect(dc, contains('**Total: '));
+    });
+    test('la agrupación va por tanda, no mezclada', () {
+      final t = buildShareText(two());
+      expect(t, contains('Tanda 1: 2 flechas'));
+      expect(t, contains('Tanda 2: 2 flechas'));
+    });
+    test('validateSession rechaza sala con distancias exteriores', () {
+      final s = ArcherySession(
+        id: 'ok',
+        date: DateTime(2026, 1, 1),
+        bow: BowType.recurve,
+        indoor: true,
+        rounds: const [
+          SessionRound(RoundSpec(face: wa122, distanceM: 70, ends: 1, arrowsPerEnd: 3)),
+        ],
+      );
+      expect(() => validateSession(s), throwsFormatException);
+    });
+    test('validateSession rechaza un 10 que no es X con el 10 interior', () {
+      final s = ArcherySession(
+        id: 'ok',
+        date: DateTime(2026, 1, 1),
+        bow: BowType.compound,
+        indoor: true,
+        rounds: const [
+          SessionRound(
+            RoundSpec(face: wa40, distanceM: 18, ends: 1, arrowsPerEnd: 3),
+            [End([Arrow(10)])],
+          ),
+        ],
+      );
+      expect(() => validateSession(s), throwsFormatException);
     });
   });
 }

@@ -52,4 +52,36 @@ void main() {
     expect(progressSeries([c], distanceM: 70), isEmpty);
     expect(progressSeries(const []), isEmpty);
   });
+
+  group('filtros de diana y sesiones completas', () {
+    ArcherySession withFace(String id, TargetFace face, int dist, List<int> v, {int ends = 1}) =>
+        ArcherySession(
+          id: id,
+          date: DateTime(2026, 4, int.parse(id.substring(1))),
+          bow: BowType.recurve,
+          rounds: [
+            SessionRound(
+              RoundSpec(face: face, distanceM: dist, ends: ends, arrowsPerEnd: v.length),
+              [End([for (final x in v) Arrow(x)])],
+            ),
+          ],
+        );
+
+    final big = withFace('s1', wa122, 50, [9, 9, 9]);
+    final small = withFace('s2', wa80, 50, [5, 5, 5]);
+    final partial = withFace('s3', wa122, 50, [1, 1, 1], ends: 2);
+
+    test('facesIn lista las dianas presentes', () {
+      expect(facesIn([big, small]).map((f) => f.id), ['wa122', 'wa80']);
+    });
+    test('el filtro de diana separa 122 y 80 a la misma distancia', () {
+      final s = progressSeries([big, small], distanceM: 50, faceId: 'wa122');
+      expect(s.map((p) => p.sessionId), ['s1']);
+    });
+    test('solo completas omite las sesiones a medias', () {
+      expect(progressSeries([big, partial]).length, 2);
+      final s = progressSeries([big, partial], onlyComplete: true);
+      expect(s.map((p) => p.sessionId), ['s1']);
+    });
+  });
 }

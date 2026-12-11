@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,15 +11,31 @@ import '../../providers.dart';
 import '../../ui/arrow_colors.dart';
 import '../../widgets/target_painter.dart';
 
+/// Radio del asta (cm): una flecha cuyo borde toca la línea vale el valor
+/// superior, aunque su centro caiga justo fuera.
+const shaftRadiusCm = 0.275;
+
+/// Alto fijo de la zona de resultado y chips (evita que la lista de tiradas
+/// «salte» al colocar la marca).
+const _resultAreaHeight = 92.0;
+
 /// Anotación por posición: se toca (o arrastra) sobre la diana; una lupa
 /// desplazada sobre el dedo permite colocar la flecha con precisión. Al
 /// soltar queda una marca provisional que se puede mover; la puntuación se
 /// calcula sola y se puede corregir antes de confirmar.
 class PositionEntry extends ConsumerStatefulWidget {
-  const PositionEntry({super.key, required this.session, required this.round});
+  const PositionEntry({
+    super.key,
+    required this.session,
+    required this.round,
+    this.maxSide = 300,
+  });
 
   final ArcherySession session;
   final SessionRound round;
+
+  /// Lado máximo de la diana según el alto disponible en pantalla.
+  final double maxSide;
 
   @override
   ConsumerState<PositionEntry> createState() => _PositionEntryState();
@@ -25,20 +43,38 @@ class PositionEntry extends ConsumerStatefulWidget {
 
 class _PositionEntryState extends ConsumerState<PositionEntry> {
   static const _zoom = 4.0;
+  static const _magnifier = 110.0;
 
   Offset? _pointCm; // marca provisional (cm, y hacia arriba)
   Offset? _fingerPx; // posición del dedo mientras se arrastra
   Arrow? _override; // corrección manual del valor
   int? _spot; // spot elegido (null = automático)
 
+  @override
+  void didUpdateWidget(PositionEntry old) {
+    super.didUpdateWidget(old);
+    // Si cambia la sesión de fondo (deshacer, otra flecha, otra tanda), la
+    // marca provisional ya no es válida.
+    if (old.round.arrowCount != widget.round.arrowCount ||
+        old.round.spec.face != widget.round.spec.face) {
+      _pointCm = null;
+      _fingerPx = null;
+      _override = null;
+      _spot = null;
+    }
+  }
+
+  TargetFace get _face => widget.round.spec.face;
+
   int get _autoSpot {
-    final face = widget.round.spec.face;
-    if (face.spots <= 1) return 0;
+    if (_face.spots <= 1) return 0;
     final ends = widget.round.ends;
-    final inEnd = ends.isEmpty || ends.last.arrows.length >= widget.round.spec.arrowsPerEnd
+    final inEnd =
+        ends.isEmpty ||
+            ends.last.arrows.length >= widget.round.spec.arrowsPerEnd
         ? 0
         : ends.last.arrows.length;
-    return inEnd % face.spots;
+    return inEnd % _face.spots;
   }
 
   int get _currentSpot => _spot ?? _autoSpot;
@@ -47,10 +83,11 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
     final p = _pointCm;
     if (p == null) return null;
     return scoreArrow(
-      widget.round.spec.face,
+      _face,
       p.dx,
       p.dy,
       compoundInnerTen: widget.session.compoundInnerTen,
+      arrowRadiusCm: shaftRadiusCm,
       spot: _currentSpot,
     );
   }
@@ -61,17 +98,28 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
     final o = _override;
     if (o == null) return c;
     // Se conserva la posición y se cambia solo el valor.
-    return Arrow(
-      o.value,
-      isX: o.isX,
-      xCm: c.xCm,
-      yCm: c.yCm,
-      spot: c.spot,
-    );
+    return Arrow(o.value, isX: o.isX, xCm: c.xCm, yCm: c.yCm, spot: c.spot);
   }
 
-  Offset _toCm(Offset px, Size size, double pxPerCm) =>
-      Offset((px.dx - size.width / 2) / pxPerCm, -(px.dy - size.height / 2) / pxPerCm);
+  Offset _toCm(Offset px, Size size, double pxPerCm) => Offset(
+    (px.dx - size.width / 2) / pxPerCm,
+    -(px.dy - size.height / 2) / pxPerCm,
+  );
+
+  void _place(
+    Offset local,
+    Size size,
+    double pxPerCm, {
+    bool resetOverride = true,
+  }) {
+    setState(() {
+      _fingerPx = local;
+      _pointCm = _toCm(local, size, pxPerCm);
+      if (resetOverride) _override = null;
+    });
+  }
+
+  void _release() => setState(() => _fingerPx = null);
 
   Future<void> _confirm() async {
     final a = _final();
@@ -86,7 +134,7 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
 
   @override
   Widget build(BuildContext context) {
-    final face = widget.round.spec.face;
+    final face = _face;
     final spot = _currentSpot;
     final placed = [
       for (final a in widget.round.arrows)
@@ -94,7 +142,10 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
     ];
     final computed = _computed();
     final result = _final();
-    final keys = keypadArrows(face, compoundInnerTen: widget.session.compoundInnerTen);
+    final keys = keypadArrows(
+      face,
+      compoundInnerTen: widget.session.compoundInnerTen,
+    );
 
     return SafeArea(
       top: false,
@@ -122,102 +173,144 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
               ),
             LayoutBuilder(
               builder: (context, c) {
-                final side = c.maxWidth.clamp(0.0, 300.0);
+                final side = math.max(
+                  120.0,
+                  math.min(c.maxWidth, widget.maxSide),
+                );
                 final size = Size(side, side);
                 final pxPerCm = (side / 2) / (face.scoringRadiusCm * 1.1);
-                return SizedBox(
-                  width: side,
-                  height: side,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned.fill(
-                        child: GestureDetector(
-                          onPanStart: (d) => setState(() {
-                            _fingerPx = d.localPosition;
-                            _pointCm = _toCm(d.localPosition, size, pxPerCm);
-                            _override = null;
-                          }),
-                          onPanUpdate: (d) => setState(() {
-                            _fingerPx = d.localPosition;
-                            _pointCm = _toCm(d.localPosition, size, pxPerCm);
-                          }),
-                          onPanEnd: (_) => setState(() => _fingerPx = null),
-                          onTapDown: (d) => setState(() {
-                            _fingerPx = d.localPosition;
-                            _pointCm = _toCm(d.localPosition, size, pxPerCm);
-                            _override = null;
-                          }),
-                          onTapUp: (_) => setState(() => _fingerPx = null),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: CustomPaint(
-                              painter: TargetPainter(
-                                face: face,
-                                pxPerCm: pxPerCm,
-                                arrows: placed,
-                                markerCm: _pointCm,
+                return Semantics(
+                  label:
+                      'Diana de ${face.name}. Toca donde se clavó la flecha.',
+                  child: SizedBox(
+                    width: side,
+                    height: side,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: GestureDetector(
+                            onPanStart: (d) =>
+                                _place(d.localPosition, size, pxPerCm),
+                            onPanUpdate: (d) => _place(
+                              d.localPosition,
+                              size,
+                              pxPerCm,
+                              resetOverride: false,
+                            ),
+                            onPanEnd: (_) => _release(),
+                            onPanCancel: _release,
+                            onTapDown: (d) =>
+                                _place(d.localPosition, size, pxPerCm),
+                            onTapUp: (_) => _release(),
+                            onTapCancel: _release,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: CustomPaint(
+                                painter: TargetPainter(
+                                  face: face,
+                                  pxPerCm: pxPerCm,
+                                  arrows: placed,
+                                  markerCm: _pointCm,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      if (_fingerPx != null && _pointCm != null)
-                        _magnifier(face, size, pxPerCm, placed),
-                    ],
+                        if (_fingerPx != null && _pointCm != null)
+                          _magnifierWidget(face, size, pxPerCm, placed),
+                      ],
+                    ),
                   ),
                 );
               },
             ),
             const SizedBox(height: 6),
-            if (result == null)
-              const Text('Toca la diana donde se clavó la flecha')
-            else
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _ValueBadge(arrow: result),
-                  const SizedBox(width: 8),
-                  Text(
-                    _override == null ? 'Calculado' : 'Corregido (calculado: ${computed!.label})',
-                  ),
-                  const SizedBox(width: 12),
-                  FilledButton.icon(
-                    onPressed: _confirm,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Confirmar'),
-                  ),
-                ],
-              ),
-            if (result != null)
-              SizedBox(
-                height: 40,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final k in keys)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: ChoiceChip(
-                          label: Text(k.label),
-                          selected: result.label == k.label,
-                          onSelected: (_) => setState(() => _override = k),
+            SizedBox(
+              height: _resultAreaHeight,
+              child: result == null
+                  ? const Center(
+                      child: Text('Toca la diana donde se clavó la flecha'),
+                    )
+                  : Column(
+                      children: [
+                        Row(
+                          children: [
+                            _ValueBadge(arrow: result),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _override == null
+                                    ? 'Calculado'
+                                    : 'Corregido (era ${computed!.label})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton.icon(
+                              onPressed: _confirm,
+                              icon: const Icon(Icons.check),
+                              label: const Text('Confirmar'),
+                            ),
+                          ],
                         ),
-                      ),
-                  ],
-                ),
-              ),
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: 40,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              for (final k in keys)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  child: Semantics(
+                                    label: k.isMiss
+                                        ? 'Fallo'
+                                        : (k.isX
+                                              ? (widget.session.compoundInnerTen
+                                                    ? '10 interior'
+                                                    : 'X')
+                                              : '${k.value}'),
+                                    excludeSemantics: true,
+                                    child: ChoiceChip(
+                                      label: Text(k.label),
+                                      selected: result.label == k.label,
+                                      onSelected: (_) => setState(
+                                        // Elegir el valor calculado quita la corrección.
+                                        () => _override =
+                                            k.label == computed!.label
+                                            ? null
+                                            : k,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _magnifier(TargetFace face, Size size, double pxPerCm, List<Arrow> placed) {
-    const d = 110.0;
+  Widget _magnifierWidget(
+    TargetFace face,
+    Size size,
+    double pxPerCm,
+    List<Arrow> placed,
+  ) {
+    const d = _magnifier;
     final f = _fingerPx!;
     final above = f.dy > d + 30;
-    final left = (f.dx - d / 2).clamp(0.0, size.width - d);
+    final maxLeft = math.max(0.0, size.width - d);
+    final left = (f.dx - d / 2).clamp(0.0, maxLeft);
     final top = above ? f.dy - d - 30 : f.dy + 30;
     return Positioned(
       left: left,

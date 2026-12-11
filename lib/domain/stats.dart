@@ -29,7 +29,20 @@ class ArrowStats {
   double get average => count == 0 ? 0 : total / count;
 }
 
-const histogramLabels = ['X', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'M'];
+const histogramLabels = [
+  'X',
+  '10',
+  '9',
+  '8',
+  '7',
+  '6',
+  '5',
+  '4',
+  '3',
+  '2',
+  '1',
+  'M',
+];
 
 ArrowStats computeStats(Iterable<Arrow> arrows) {
   final hist = {for (final l in histogramLabels) l: 0};
@@ -78,8 +91,7 @@ class GroupStats {
   final double sdYCm;
 
   /// Desviación del centro del grupo respecto al centro de la diana (cm).
-  double get biasCm =>
-      math.sqrt(centerXCm * centerXCm + centerYCm * centerYCm);
+  double get biasCm => math.sqrt(centerXCm * centerXCm + centerYCm * centerYCm);
 }
 
 /// Devuelve null si no hay ninguna flecha con posición.
@@ -93,8 +105,7 @@ GroupStats? computeGroup(Iterable<Arrow> arrows) {
       pts.fold(
         0.0,
         (s, a) =>
-            s +
-            math.sqrt(math.pow(a.xCm! - cx, 2) + math.pow(a.yCm! - cy, 2)),
+            s + math.sqrt(math.pow(a.xCm! - cx, 2) + math.pow(a.yCm! - cy, 2)),
       ) /
       n;
   double sd(double Function(Arrow) f, double c) => n < 2

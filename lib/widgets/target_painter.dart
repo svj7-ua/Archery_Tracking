@@ -129,7 +129,22 @@ class TargetPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(TargetPainter old) => true;
+  bool shouldRepaint(TargetPainter old) =>
+      old.face != face ||
+      old.pxPerCm != pxPerCm ||
+      old.viewCenterCm != viewCenterCm ||
+      old.markerCm != markerCm ||
+      old.crosshair != crosshair ||
+      old.group != group ||
+      old.arrows.length != arrows.length ||
+      !_sameArrows(old.arrows, arrows);
+
+  static bool _sameArrows(List<Arrow> a, List<Arrow> b) {
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// Mapa de impactos de solo lectura: flechas con posición y, si hay, centro
@@ -157,17 +172,24 @@ class ImpactMap extends StatelessWidget {
         if (a.hasPosition && (spot == null || a.spot == spot)) a,
     ];
     final pxPerCm = (size / 2) / (face.scoringRadiusCm * 1.1);
-    return SizedBox(
-      width: size,
-      height: size,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: CustomPaint(
-          painter: TargetPainter(
-            face: face,
-            pxPerCm: pxPerCm,
-            arrows: shown,
-            group: computeGroup(shown),
+    final g = computeGroup(shown);
+    return Semantics(
+      label: g == null
+          ? 'Mapa de impactos sin flechas con posición'
+          : 'Mapa de impactos: ${g.n} flechas, dispersión media '
+                '${g.meanRadiusCm.toStringAsFixed(1)} centímetros',
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: CustomPaint(
+            painter: TargetPainter(
+              face: face,
+              pxPerCm: pxPerCm,
+              arrows: shown,
+              group: g,
+            ),
           ),
         ),
       ),

@@ -20,6 +20,11 @@ void validateSession(ArcherySession s) {
   if (s.rounds.isEmpty || s.rounds.length > maxRounds) {
     throw const FormatException('Número de tandas no válido');
   }
+  // Mismas reglas que la pantalla de configuración: «sala» solo con
+  // distancias de recinto cubierto.
+  if (s.indoor && s.rounds.any((r) => r.spec.distanceM > 25)) {
+    throw const FormatException('Sala con distancias de más de 25 m');
+  }
   for (final r in s.rounds) {
     final spec = r.spec;
     if (spec.ends < 1 ||
@@ -39,10 +44,18 @@ void validateSession(ArcherySession s) {
       if (arrows.isEmpty ||
           arrows.length > spec.arrowsPerEnd ||
           (!isLast && arrows.length != spec.arrowsPerEnd)) {
-        throw const FormatException('Tirada con un número de flechas no válido');
+        throw const FormatException(
+          'Tirada con un número de flechas no válido',
+        );
       }
       for (final a in arrows) {
         _validateArrow(a, spec.face.minValue, spec.face.spots);
+        // Con el 10 interior no existe un 10 que no sea X.
+        if (s.compoundInnerTen && a.value == 10 && !a.isX) {
+          throw const FormatException(
+            '10 no válido con la regla del 10 interior',
+          );
+        }
       }
     }
   }
@@ -58,7 +71,10 @@ void _validateArrow(Arrow a, int minValue, int spots) {
   }
   if (a.hasPosition) {
     final ok =
-        a.xCm!.isFinite && a.yCm!.isFinite && a.xCm!.abs() < 500 && a.yCm!.abs() < 500;
+        a.xCm!.isFinite &&
+        a.yCm!.isFinite &&
+        a.xCm!.abs() < 500 &&
+        a.yCm!.abs() < 500;
     if (!ok) throw const FormatException('Posición de flecha no válida');
   }
 }

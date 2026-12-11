@@ -53,6 +53,9 @@ class ActiveSessionNotifier extends Notifier<ArcherySession?> {
   Future<void> load(String id) async {
     _requestedId = id;
     state = null;
+    // Primero se terminan los guardados en curso: si no, se podría leer una
+    // versión antigua y la siguiente flecha la guardaría encima.
+    await _pending;
     final s = await _repo.byId(id);
     if (_requestedId != id) return;
     state = s;
@@ -67,13 +70,11 @@ class ActiveSessionNotifier extends Notifier<ArcherySession?> {
   Future<void> flush() => _pending;
 
   void _persist(ArcherySession s) {
-    _pending = _pending
-        .then((_) => _repo.save(s))
-        .catchError((Object _) {
-          ref
-              .read(saveErrorProvider.notifier)
-              .report('No se pudo guardar la última flecha. Reintenta.');
-        });
+    _pending = _pending.then((_) => _repo.save(s)).catchError((Object _) {
+      ref
+          .read(saveErrorProvider.notifier)
+          .report('No se pudo guardar la última flecha. Reintenta.');
+    });
   }
 
   Future<void> addArrow(Arrow arrow) async {

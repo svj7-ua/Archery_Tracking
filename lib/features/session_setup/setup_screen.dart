@@ -59,7 +59,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     if (_indoor && _rounds.any((r) => r.distanceM > 25)) {
       return 'Sala solo es válida con distancias de 25 m o menos.';
     }
-    if (!_indoor && _bow == BowType.compound && _rounds.every((r) => r.distanceM <= 25) &&
+    if (!_indoor &&
+        _bow == BowType.compound &&
+        _rounds.every((r) => r.distanceM <= 25) &&
         _rounds.any((r) => r.face.spots > 1)) {
       return 'Con diana triple en compuesto activa «Sala» (10 interior).';
     }
@@ -70,7 +72,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     if (_starting) return;
     final problem = _indoorProblem;
     if (problem != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
     setState(() => _starting = true);
@@ -280,7 +283,8 @@ class _RoundEditor extends StatelessWidget {
                     ),
                   ),
               ],
-              onChanged: (d) => d == null ? null : onChanged(_copy(distanceM: d)),
+              onChanged: (d) =>
+                  d == null ? null : onChanged(_copy(distanceM: d)),
             ),
             const SizedBox(height: 8),
             Row(

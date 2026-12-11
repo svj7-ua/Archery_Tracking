@@ -109,14 +109,7 @@ const wa40Triple = TargetFace(
   officialDistances: [18],
 );
 
-const allFaces = <TargetFace>[
-  wa122,
-  wa80,
-  wa80Reduced,
-  wa60,
-  wa40,
-  wa40Triple,
-];
+const allFaces = <TargetFace>[wa122, wa80, wa80Reduced, wa60, wa40, wa40Triple];
 
 /// Distancias estándar seleccionables (m), de mayor a menor.
 const standardDistances = <int>[90, 70, 60, 50, 40, 30, 25, 18];

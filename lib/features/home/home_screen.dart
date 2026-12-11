@@ -39,7 +39,10 @@ class HomeScreen extends ConsumerWidget {
               if (v == 'import') _import(context, ref);
             },
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'export', child: Text('Exportar copia (JSON)')),
+              PopupMenuItem(
+                value: 'export',
+                child: Text('Exportar copia (JSON)'),
+              ),
               PopupMenuItem(value: 'import', child: Text('Importar copia')),
             ],
           ),
@@ -107,10 +110,14 @@ class HomeScreen extends ConsumerWidget {
       );
       await Clipboard.setData(ClipboardData(text: json));
       messenger.showSnackBar(
-        const SnackBar(content: Text('Copia compartida y copiada al portapapeles')),
+        const SnackBar(
+          content: Text('Copia compartida y copiada al portapapeles'),
+        ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('No se pudo exportar: $e')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('No se pudo exportar: $e')),
+      );
     }
   }
 
@@ -126,18 +133,23 @@ class HomeScreen extends ConsumerWidget {
       final parts = [
         if (r.imported > 0) '${r.imported} nuevas',
         if (r.updated > 0) '${r.updated} actualizadas',
-        if (r.keptLocal > 0) '${r.keptLocal} ya existían (se conservan las locales)',
+        if (r.keptLocal > 0)
+          '${r.keptLocal} ya existían (se conservan las locales)',
         if (r.skipped > 0) '${r.skipped} inválidas omitidas',
       ];
       messenger.showSnackBar(
         SnackBar(
-          content: Text(parts.isEmpty ? 'No había sesiones' : parts.join(' · ')),
+          content: Text(
+            parts.isEmpty ? 'No había sesiones' : parts.join(' · '),
+          ),
         ),
       );
     } on FormatException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('No se pudo importar: $e')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('No se pudo importar: $e')),
+      );
     }
   }
 }
@@ -221,13 +233,21 @@ class _SessionTile extends ConsumerWidget {
       ),
     );
     if (ok != true || !context.mounted) return;
+    // Un guardado aún encadenado resucitaría la sesión borrada: se espera a
+    // que termine y se suelta la sesión activa si es esta.
+    final active = ref.read(activeSessionProvider.notifier);
+    await active.flush();
+    if (ref.read(activeSessionProvider)?.id == session.id) active.clear();
     await ref.read(repositoryProvider).delete(session.id);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = session;
-    final dist = s.rounds.map((r) => '${r.spec.distanceM} m').toSet().join(' / ');
+    final dist = s.rounds
+        .map((r) => '${r.spec.distanceM} m')
+        .toSet()
+        .join(' / ');
     return ListTile(
       leading: Icon(resume ? Icons.play_circle_outline : Icons.sports_score),
       title: Text(s.name ?? '${s.bow.label} · $dist'),

@@ -18,7 +18,9 @@ class ProgressScreen extends ConsumerStatefulWidget {
 
 class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   int? _distance;
+  String? _faceId;
   BowType? _bow;
+  bool _onlyComplete = true;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +37,15 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
           final distances = distancesIn(list);
           // Si el filtro elegido ya no existe (sesión borrada), se ignora.
           final distance = distances.contains(_distance) ? _distance : null;
-          final points = progressSeries(list, distanceM: distance, bow: _bow);
+          final faces = facesIn(list);
+          final faceId = faces.any((f) => f.id == _faceId) ? _faceId : null;
+          final points = progressSeries(
+            list,
+            distanceM: distance,
+            faceId: faceId,
+            bow: _bow,
+            onlyComplete: _onlyComplete,
+          );
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -46,7 +56,10 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                       initialValue: distance,
                       decoration: const InputDecoration(labelText: 'Distancia'),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('Todas')),
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('Todas'),
+                        ),
                         for (final d in distances)
                           DropdownMenuItem(value: d, child: Text('$d m')),
                       ],
@@ -59,7 +72,10 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                       initialValue: _bow,
                       decoration: const InputDecoration(labelText: 'Arco'),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('Todos')),
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('Todos'),
+                        ),
                         for (final b in BowType.values)
                           DropdownMenuItem(value: b, child: Text(b.label)),
                       ],
@@ -68,7 +84,24 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              DropdownButtonFormField<String?>(
+                initialValue: faceId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Diana'),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('Todas')),
+                  for (final f in faces)
+                    DropdownMenuItem(value: f.id, child: Text(f.name)),
+                ],
+                onChanged: (v) => setState(() => _faceId = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Solo sesiones completas'),
+                value: _onlyComplete,
+                onChanged: (v) => setState(() => _onlyComplete = v),
+              ),
+              const SizedBox(height: 16),
               if (points.length < 2)
                 const Padding(
                   padding: EdgeInsets.all(32),
@@ -129,14 +162,18 @@ class _AverageChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 36,
-              getTitlesWidget: (v, meta) =>
-                  Text(v.toStringAsFixed(1), style: const TextStyle(fontSize: 11)),
+              getTitlesWidget: (v, meta) => Text(
+                v.toStringAsFixed(1),
+                style: const TextStyle(fontSize: 11),
+              ),
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              interval: points.length > 6 ? (points.length / 6).ceilToDouble() : 1,
+              interval: points.length > 6
+                  ? (points.length / 6).ceilToDouble()
+                  : 1,
               getTitlesWidget: (v, meta) => v == v.roundToDouble()
                   ? Text(date(v), style: const TextStyle(fontSize: 11))
                   : const SizedBox.shrink(),

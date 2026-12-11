@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app.dart';
 import '../../domain/scoring.dart';
 import '../../domain/session_models.dart';
 import '../../domain/share_text.dart';
@@ -48,28 +49,33 @@ class _Detail extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = session;
     final st = computeStats(s.arrows);
-    final text = buildShareText(s);
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.go('/')),
         title: Text(s.name ?? 'Detalle de sesión'),
         actions: [
-          IconButton(
-            tooltip: 'Copiar texto',
-            icon: const Icon(Icons.copy),
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: text));
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Resultado copiado')),
-                );
-              }
-            },
-          ),
-          IconButton(
-            tooltip: 'Compartir (WhatsApp, Discord…)',
+          PopupMenuButton<String>(
+            tooltip: 'Compartir o copiar',
             icon: const Icon(Icons.share),
-            onPressed: () => SharePlus.instance.share(ShareParams(text: text)),
+            onSelected: (v) => _act(context, v, s),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'share_wa',
+                child: Text('Compartir (WhatsApp)'),
+              ),
+              PopupMenuItem(
+                value: 'share_dc',
+                child: Text('Compartir (Discord)'),
+              ),
+              PopupMenuItem(
+                value: 'copy_wa',
+                child: Text('Copiar para WhatsApp'),
+              ),
+              PopupMenuItem(
+                value: 'copy_dc',
+                child: Text('Copiar para Discord'),
+              ),
+            ],
           ),
         ],
       ),
@@ -86,16 +92,34 @@ class _Detail extends StatelessWidget {
             _RoundSection(index: i, round: s.rounds[i]),
           ],
           const SizedBox(height: 24),
-          OutlinedButton.icon(
-            onPressed: () => SharePlus.instance.share(ShareParams(text: text)),
-            icon: const Icon(Icons.share),
-            label: const Text('Compartir resultado'),
+          Row(
+            children: [
+              Expanded(
+                child: Builder(
+                  builder: (ctx) => OutlinedButton.icon(
+                    onPressed: () => _act(ctx, 'share_wa', s),
+                    icon: const Icon(Icons.share),
+                    label: const Text('WhatsApp'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Builder(
+                  builder: (ctx) => OutlinedButton.icon(
+                    onPressed: () => _act(ctx, 'share_dc', s),
+                    icon: const Icon(Icons.share),
+                    label: const Text('Discord'),
+                  ),
+                ),
+              ),
+            ],
           ),
           if (!s.isComplete)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: FilledButton(
-                onPressed: () => context.go('/session/${s.id}'),
+                onPressed: () => context.go(sessionPath(s.id)),
                 child: const Text('Retomar sesión'),
               ),
             ),
@@ -200,7 +224,10 @@ class _Histogram extends StatelessWidget {
                   ),
                   SizedBox(
                     width: 32,
-                    child: Text('${stats.histogram[l]}', textAlign: TextAlign.end),
+                    child: Text(
+                      '${stats.histogram[l]}',
+                      textAlign: TextAlign.end,
+                    ),
                   ),
                 ],
               ),
@@ -221,8 +248,12 @@ class _RoundSection extends StatelessWidget {
     final st = computeStats(round.arrows);
     final group = computeGroup(round.arrows);
     final ends = round.ends.where((e) => e.arrows.isNotEmpty).toList();
-    final best = ends.isEmpty ? null : ends.map((e) => e.total).reduce((a, b) => a > b ? a : b);
-    final worst = ends.length < 2 ? null : ends.map((e) => e.total).reduce((a, b) => a < b ? a : b);
+    final best = ends.isEmpty
+        ? null
+        : ends.map((e) => e.total).reduce((a, b) => a > b ? a : b);
+    final worst = ends.length < 2
+        ? null
+        : ends.map((e) => e.total).reduce((a, b) => a < b ? a : b);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -237,7 +268,9 @@ class _RoundSection extends StatelessWidget {
         ),
         if (group != null) ...[
           const SizedBox(height: 12),
-          Center(child: ImpactMap(face: spec.face, arrows: round.arrows.toList())),
+          Center(
+            child: ImpactMap(face: spec.face, arrows: round.arrows.toList()),
+          ),
           const SizedBox(height: 8),
           Text(
             'Agrupación (${group.n} flechas con posición): '
@@ -248,5 +281,33 @@ class _RoundSection extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+/// Comparte o copia el resultado. En iPad hace falta el origen del popover y
+/// cualquier fallo del sistema se avisa en vez de quedar sin gestionar.
+Future<void> _act(BuildContext context, String action, ArcherySession s) async {
+  final discord = action.endsWith('_dc');
+  final text = buildShareText(s, discord: discord);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    if (action.startsWith('copy')) {
+      await Clipboard.setData(ClipboardData(text: text));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Copiado para ${discord ? 'Discord' : 'WhatsApp'}'),
+        ),
+      );
+      return;
+    }
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box != null && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    await SharePlus.instance.share(
+      ShareParams(text: text, sharePositionOrigin: origin),
+    );
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('No se pudo compartir: $e')));
   }
 }

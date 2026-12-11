@@ -90,7 +90,10 @@ class ArrowKeypad extends StatelessWidget {
               onPressed: () => onPick(k),
               child: Text(
                 k.label,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),

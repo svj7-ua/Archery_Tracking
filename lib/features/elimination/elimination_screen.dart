@@ -33,7 +33,11 @@ class _EliminationScreenState extends State<EliminationScreen> {
   Arrow? _oppShootOff;
   bool _askCloser = false;
 
-  bool get _needsShootOff => _sets?.needsShootOff ?? _cum?.needsShootOff ?? false;
+  /// Compuesto (acumulada) se tira en la 80 cm de 6 anillos; sets en la 122 cm.
+  TargetFace get _face => _style == MatchStyle.cumulative ? wa80Reduced : wa122;
+
+  bool get _needsShootOff =>
+      _sets?.needsShootOff ?? _cum?.needsShootOff ?? false;
   bool get _finished => _sets?.isFinished ?? _cum?.isFinished ?? false;
   Side? get _winner => _sets?.winner ?? _cum?.winner;
 
@@ -43,7 +47,7 @@ class _EliminationScreenState extends State<EliminationScreen> {
   void _start() {
     setState(() {
       _started = true;
-      _opp = Opponent(_level, _style);
+      _opp = Opponent(_level, _style, face: _face);
       _sets = _style == MatchStyle.sets ? SetMatch() : null;
       _cum = _style == MatchStyle.cumulative ? CumulativeMatch() : null;
       _current.clear();
@@ -63,7 +67,8 @@ class _EliminationScreenState extends State<EliminationScreen> {
     setState(() {
       _current.add(a);
       if (_current.length == 3) {
-        final user = [..._current]..sort((x, y) => y.sortKey.compareTo(x.sortKey));
+        final user = [..._current]
+          ..sort((x, y) => y.sortKey.compareTo(x.sortKey));
         final opp = _opp!.shootEnd();
         if (_sets != null) {
           _sets!.playSet(user, opp);
@@ -107,6 +112,31 @@ class _EliminationScreenState extends State<EliminationScreen> {
     });
   }
 
+  Future<void> _confirmReset() async {
+    if (_finished || (_rows.isEmpty && _current.isEmpty)) {
+      setState(() => _started = false);
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Abandonar la eliminatoria?'),
+        content: const Text('Se perderá el marcador actual.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Seguir'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Abandonar'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) setState(() => _started = false);
+  }
+
   void _undo() {
     if (_current.isNotEmpty && !_finished) {
       setState(() => _current.removeLast());
@@ -123,7 +153,7 @@ class _EliminationScreenState extends State<EliminationScreen> {
             IconButton(
               tooltip: 'Reiniciar',
               icon: const Icon(Icons.refresh),
-              onPressed: () => setState(() => _started = false),
+              onPressed: _confirmReset,
             ),
         ],
       ),
@@ -201,7 +231,7 @@ class _EliminationScreenState extends State<EliminationScreen> {
     final cs = Theme.of(context).colorScheme;
     final winner = _winner;
     final label = _style == MatchStyle.sets ? 'puntos' : 'total';
-    final keys = keypadArrows(wa122);
+    final keys = keypadArrows(_face);
     return Column(
       children: [
         Container(
@@ -213,7 +243,11 @@ class _EliminationScreenState extends State<EliminationScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _Score(name: 'Tú', value: _userScore, color: cs.onPrimaryContainer),
+                  _Score(
+                    name: 'Tú',
+                    value: _userScore,
+                    color: cs.onPrimaryContainer,
+                  ),
                   Text(
                     '$label${_style == MatchStyle.sets ? ' (a 6)' : ''}',
                     style: TextStyle(color: cs.onPrimaryContainer),
@@ -234,35 +268,45 @@ class _EliminationScreenState extends State<EliminationScreen> {
             children: [
               for (var i = 0; i < _rows.length; i++)
                 _EndRow(
-                  title: _style == MatchStyle.sets ? 'Set ${i + 1}' : 'Tirada ${i + 1}',
+                  title: _style == MatchStyle.sets
+                      ? 'Set ${i + 1}'
+                      : 'Tirada ${i + 1}',
                   user: _rows[i].$1,
                   opp: _rows[i].$2,
                   sets: _style == MatchStyle.sets,
                 ),
-              if (!_finished && !_needsShootOff)
-                _CurrentRow(arrows: _current),
+              if (!_finished && !_needsShootOff) _CurrentRow(arrows: _current),
               if (_needsShootOff || (_userShootOff != null))
                 _ShootOffCard(
                   user: _userShootOff,
                   opp: _oppShootOff,
                   askCloser: _askCloser,
-                  onCloser: (userCloser) => _playShootOff(
-                    _userShootOff!,
-                    userCloser: userCloser,
+                  onCloser: (userCloser) =>
+                      _playShootOff(_userShootOff!, userCloser: userCloser),
+                  onDistance: (cm) => _playShootOff(
+                    Arrow(
+                      _userShootOff!.value,
+                      isX: _userShootOff!.isX,
+                      xCm: cm,
+                      yCm: 0,
+                    ),
                   ),
                 ),
               if (winner != null)
                 Card(
-                  color: winner == Side.user ? Colors.green.shade100 : Colors.red.shade100,
+                  color: winner == Side.user
+                      ? Colors.green.shade100
+                      : Colors.red.shade100,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
                         Text(
-                          winner == Side.user ? '¡Has ganado!' : 'Ha ganado el rival',
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            color: Colors.black87,
-                          ),
+                          winner == Side.user
+                              ? '¡Has ganado!'
+                              : 'Ha ganado el rival',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(color: Colors.black87),
                         ),
                         Text(
                           '$_userScore - $_oppScore',
@@ -321,10 +365,8 @@ class _Score extends StatelessWidget {
     children: [
       Text(
         '$value',
-        style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-          color: color,
-          fontWeight: FontWeight.bold,
-        ),
+        style: Theme.of(context).textTheme.headlineLarge
+            ?.copyWith(color: color, fontWeight: FontWeight.bold),
       ),
       Text(name, style: TextStyle(color: color)),
     ],
@@ -358,7 +400,12 @@ class _EndRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
                 Text(result),
               ],
             ),
@@ -421,12 +468,13 @@ class _CurrentRow extends StatelessWidget {
   );
 }
 
-class _ShootOffCard extends StatelessWidget {
+class _ShootOffCard extends StatefulWidget {
   const _ShootOffCard({
     required this.user,
     required this.opp,
     required this.askCloser,
     required this.onCloser,
+    required this.onDistance,
   });
 
   final Arrow? user;
@@ -434,45 +482,102 @@ class _ShootOffCard extends StatelessWidget {
   final bool askCloser;
   final ValueChanged<bool> onCloser;
 
+  /// El usuario indica a cuántos cm del centro está su flecha.
+  final ValueChanged<double> onDistance;
+
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Flecha de desempate', style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 6),
-          if (user != null && opp != null) ...[
-            _Line(who: 'Tú', arrows: [user!], total: user!.value),
-            const SizedBox(height: 4),
-            _Line(who: 'Rival', arrows: [opp!], total: opp!.value),
-          ] else
-            const Text('Gana la flecha de mayor valor; si empatan, la más cercana al centro.'),
-          if (askCloser) ...[
-            const SizedBox(height: 8),
-            const Text('Empate en valor: ¿cuál está más cerca del centro?'),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => onCloser(true),
-                    child: const Text('La mía'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => onCloser(false),
-                    child: const Text('La del rival'),
-                  ),
-                ),
-              ],
+  State<_ShootOffCard> createState() => _ShootOffCardState();
+}
+
+class _ShootOffCardState extends State<_ShootOffCard> {
+  final _cm = TextEditingController();
+
+  @override
+  void dispose() {
+    _cm.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = widget.user;
+    final opp = widget.opp;
+    final oppDist = opp?.distanceCm;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Flecha de desempate',
+              style: Theme.of(context).textTheme.titleSmall,
             ),
+            const SizedBox(height: 6),
+            if (user != null && opp != null) ...[
+              _Line(who: 'Tú', arrows: [user], total: user.value),
+              const SizedBox(height: 4),
+              _Line(who: 'Rival', arrows: [opp], total: opp.value),
+            ] else
+              const Text(
+                'Gana la flecha de mayor valor; si empatan, la más cercana al centro.',
+              ),
+            if (widget.askCloser) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Empate en valor. La flecha del rival está a '
+                '${oppDist?.toStringAsFixed(1) ?? '?'} cm del centro.',
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _cm,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'La tuya está a (cm)',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () {
+                      final v = double.tryParse(_cm.text.replaceAll(',', '.'));
+                      if (v != null && v >= 0) widget.onDistance(v);
+                    },
+                    child: const Text('Comparar'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text('o indica directamente cuál está más cerca:'),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => widget.onCloser(true),
+                      child: const Text('La mía'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => widget.onCloser(false),
+                      child: const Text('La del rival'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -2,10 +2,7 @@ import '../scoring.dart';
 import 'match_common.dart';
 
 class SetResult {
-  const SetResult({
-    required this.userArrows,
-    required this.opponentArrows,
-  });
+  const SetResult({required this.userArrows, required this.opponentArrows});
 
   final List<Arrow> userArrows;
   final List<Arrow> opponentArrows;

@@ -5,14 +5,9 @@ import 'target_faces.dart';
 /// Una flecha: valor (0 = M, 1..10) más X y, opcionalmente, su posición en cm
 /// respecto al centro del spot (x derecha, y arriba).
 class Arrow {
-  const Arrow(
-    this.value, {
-    this.isX = false,
-    this.xCm,
-    this.yCm,
-    this.spot = 0,
-  }) : assert(value >= 0 && value <= 10),
-       assert(!isX || value == 10);
+  const Arrow(this.value, {this.isX = false, this.xCm, this.yCm, this.spot = 0})
+    : assert(value >= 0 && value <= 10),
+      assert(!isX || value == 10);
 
   const Arrow.miss({this.xCm, this.yCm, this.spot = 0})
     : value = 0,
@@ -98,10 +93,7 @@ Arrow scoreArrow(
   double arrowRadiusCm = 0,
   int spot = 0,
 }) {
-  final r = math.max(
-    0.0,
-    math.sqrt(xCm * xCm + yCm * yCm) - arrowRadiusCm,
-  );
+  final r = math.max(0.0, math.sqrt(xCm * xCm + yCm * yCm) - arrowRadiusCm);
   // Tolerancia para que una flecha exactamente en la línea (p. ej. 18,3 cm)
   // no falle por redondeo de coma flotante (6,1 no es representable).
   const eps = 1e-9;
