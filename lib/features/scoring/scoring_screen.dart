@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app.dart';
+import '../../domain/keypad.dart';
 import '../../domain/scoring.dart';
 import '../../domain/session_models.dart';
 import '../../providers.dart';
 import '../../ui/arrow_colors.dart';
+import 'position_entry.dart';
 
 class ScoringScreen extends ConsumerStatefulWidget {
   const ScoringScreen({super.key, required this.sessionId});
@@ -17,19 +20,56 @@ class ScoringScreen extends ConsumerStatefulWidget {
 }
 
 class _ScoringScreenState extends ConsumerState<ScoringScreen> {
+  final _scroll = ScrollController();
   bool _loaded = false;
+  Object? _loadError;
+  bool _positionMode = false;
 
   @override
   void initState() {
     super.initState();
     Future.microtask(() async {
-      await ref.read(activeSessionProvider.notifier).load(widget.sessionId);
+      try {
+        await ref.read(activeSessionProvider.notifier).load(widget.sessionId);
+      } catch (e) {
+        _loadError = e;
+      }
       if (mounted) setState(() => _loaded = true);
     });
   }
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _followCurrentEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    ref.listen(saveErrorProvider, (_, message) {
+      if (message == null) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+      ref.read(saveErrorProvider.notifier).clear();
+    });
+    ref.listen(activeSessionProvider, (prev, next) {
+      if ((prev?.arrowCount ?? 0) < (next?.arrowCount ?? 0)) {
+        _followCurrentEnd();
+      }
+    });
+
     final s = ref.watch(activeSessionProvider);
     if (!_loaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -37,18 +77,24 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
     if (s == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Sesión no encontrada')),
+        body: Center(
+          child: Text(
+            _loadError != null
+                ? 'No se pudo cargar la sesión'
+                : 'Sesión no encontrada',
+          ),
+        ),
       );
     }
     final ri = s.currentRoundIndex;
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go('/')),
         title: Text(s.name ?? 'Tiro conteado'),
         actions: [
           IconButton(
             tooltip: 'Deshacer última flecha',
-            onPressed: s.arrowCount == 0
+            // En una sesión terminada no se deshace sin querer.
+            onPressed: s.arrowCount == 0 || s.isComplete
                 ? null
                 : () => ref.read(activeSessionProvider.notifier).undo(),
             icon: const Icon(Icons.undo),
@@ -58,10 +104,40 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
       body: Column(
         children: [
           _TotalsBar(session: s),
-          Expanded(child: _EndsList(session: s, currentRound: ri)),
-          if (ri != null)
-            _Keypad(session: s, round: s.rounds[ri])
-          else
+          Expanded(
+            child: _EndsList(
+              session: s,
+              currentRound: ri,
+              controller: _scroll,
+            ),
+          ),
+          if (ri != null) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    icon: Icon(Icons.dialpad),
+                    label: Text('Numérica'),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: Icon(Icons.gps_fixed),
+                    label: Text('Posición'),
+                  ),
+                ],
+                selected: {_positionMode},
+                onSelectionChanged: (v) =>
+                    setState(() => _positionMode = v.first),
+              ),
+            ),
+            if (_positionMode)
+              PositionEntry(session: s, round: s.rounds[ri])
+            else
+              _Keypad(session: s, round: s.rounds[ri]),
+          ] else
             _FinishedBar(session: s),
         ],
       ),
@@ -100,6 +176,14 @@ class _TotalsBar extends StatelessWidget {
                   'de ${session.maxScore} · ${session.arrowCount}/${session.plannedArrows} flechas',
                   style: TextStyle(color: cs.onPrimaryContainer),
                 ),
+                if (session.compoundInnerTen)
+                  Text(
+                    'Compuesto en sala: solo puntúa 10 el 10 interior',
+                    style: TextStyle(
+                      color: cs.onPrimaryContainer,
+                      fontSize: 11,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -122,10 +206,15 @@ class _TotalsBar extends StatelessWidget {
 }
 
 class _EndsList extends StatelessWidget {
-  const _EndsList({required this.session, required this.currentRound});
+  const _EndsList({
+    required this.session,
+    required this.currentRound,
+    required this.controller,
+  });
 
   final ArcherySession session;
   final int? currentRound;
+  final ScrollController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -157,24 +246,28 @@ class _EndsList extends StatelessWidget {
       for (var ei = 0; ei < r.spec.ends; ei++) {
         final hasEnd = ei < r.ends.length;
         if (!hasEnd && !(isCurrent && ei == r.ends.length)) break;
-        final arrows = hasEnd ? r.ends[ei].sorted : const <Arrow>[];
-        if (hasEnd) running += r.ends[ei].total;
-        final active = isCurrent && ei == r.ends.length - 1 &&
-            arrows.length < r.spec.arrowsPerEnd ||
-            (isCurrent && !hasEnd);
+        final end = hasEnd ? r.ends[ei] : null;
+        // La tirada en curso se muestra en orden de entrada (para que
+        // «deshacer» quite la última que se ve); las cerradas, ordenadas.
+        final isOpen =
+            isCurrent && (!hasEnd || end!.arrows.length < r.spec.arrowsPerEnd);
+        final arrows = end == null
+            ? const <Arrow>[]
+            : (isOpen ? end.arrows : end.sorted);
+        if (end != null) running += end.total;
         items.add(
           _EndRow(
             number: ei + 1,
             arrows: arrows,
             slots: r.spec.arrowsPerEnd,
-            endTotal: hasEnd ? r.ends[ei].total : null,
-            running: hasEnd ? running : null,
-            highlight: active,
+            endTotal: end?.total,
+            running: end == null ? null : running,
+            highlight: isOpen,
           ),
         );
       }
     }
-    return ListView(reverse: false, children: items);
+    return ListView(controller: controller, children: items);
   }
 }
 
@@ -254,12 +347,14 @@ class _ArrowChip extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: Colors.black26),
       ),
-      child: Text(
-        arrow.label,
-        style: TextStyle(
-          color: onColor(c),
-          fontWeight: FontWeight.bold,
-          fontSize: 12,
+      child: FittedBox(
+        child: Text(
+          arrow.label,
+          style: TextStyle(
+            color: onColor(c),
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
         ),
       ),
     );
@@ -280,6 +375,12 @@ class _EmptyChip extends StatelessWidget {
   );
 }
 
+String _semanticLabel(Arrow k, bool innerTen) {
+  if (k.isMiss) return 'Fallo';
+  if (k.isX) return innerTen ? '10 interior' : 'X';
+  return '${k.value}';
+}
+
 /// Teclado de puntuación numérica: X, 10 ... valor mínimo de la diana, M.
 class _Keypad extends ConsumerWidget {
   const _Keypad({required this.session, required this.round});
@@ -289,42 +390,45 @@ class _Keypad extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final face = round.spec.face;
     final innerTen = session.compoundInnerTen;
-    final keys = <Arrow>[
-      const Arrow(10, isX: true),
-      // Con el 10 interior (compuesto en sala) no existe un "10" aparte.
-      if (!innerTen) const Arrow(10),
-      for (var v = 9; v >= face.minValue; v--) Arrow(v),
-      const Arrow.miss(),
-    ];
+    final keys = keypadArrows(
+      round.spec.face,
+      compoundInnerTen: innerTen,
+    );
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.all(8),
-        child: GridView.count(
-          crossAxisCount: 4,
+        child: GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 1.9,
-          mainAxisSpacing: 6,
-          crossAxisSpacing: 6,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisExtent: 52, // objetivo táctil cómodo (≥ 48 dp)
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+          ),
           children: [
             for (final k in keys)
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: arrowColor(k),
-                  foregroundColor: onColor(arrowColor(k)),
-                  side: const BorderSide(color: Colors.black26),
-                  padding: EdgeInsets.zero,
-                ),
-                onPressed: () =>
-                    ref.read(activeSessionProvider.notifier).addArrow(k),
-                child: Text(
-                  k.label,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+              Semantics(
+                button: true,
+                label: _semanticLabel(k, innerTen),
+                excludeSemantics: true,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: arrowColor(k),
+                    foregroundColor: onColor(arrowColor(k)),
+                    side: const BorderSide(color: Colors.black26),
+                    padding: EdgeInsets.zero,
+                  ),
+                  onPressed: () =>
+                      ref.read(activeSessionProvider.notifier).addArrow(k),
+                  child: Text(
+                    k.label,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),
@@ -354,9 +458,9 @@ class _FinishedBar extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: () => context.go('/'),
-              icon: const Icon(Icons.check),
-              label: const Text('Terminar'),
+              onPressed: () => context.go(detailPath(session.id)),
+              icon: const Icon(Icons.bar_chart),
+              label: const Text('Ver resumen y compartir'),
             ),
           ],
         ),

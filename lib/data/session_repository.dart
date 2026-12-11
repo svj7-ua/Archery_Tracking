@@ -3,12 +3,29 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/session_models.dart';
+import '../domain/session_validation.dart';
 import 'database.dart';
 
 /// Resultado de importar una copia de seguridad.
 class ImportResult {
-  const ImportResult({required this.imported, required this.skipped});
+  const ImportResult({
+    required this.imported,
+    required this.updated,
+    required this.keptLocal,
+    required this.skipped,
+  });
+
+  /// Sesiones nuevas.
   final int imported;
+
+  /// Sesiones locales sustituidas por la copia (la copia tenía más flechas).
+  final int updated;
+
+  /// Sesiones que ya existían y se conservaron porque tenían igual o más
+  /// flechas que la copia.
+  final int keptLocal;
+
+  /// Sesiones inválidas, descartadas.
   final int skipped;
 }
 
@@ -19,16 +36,18 @@ class SessionRepository {
 
   static const backupFormat = 'archery_tracking_backup';
   static const backupVersion = 1;
+  static const maxImportChars = 5000000;
+  static const maxImportSessions = 5000;
 
   Future<void> save(ArcherySession s) =>
-      _db.into(_db.sessions).insertOnConflictUpdate(
-        SessionsCompanion.insert(
-          id: s.id,
-          date: s.date,
-          completed: Value(s.isComplete),
-          json: jsonEncode(s.toJson()),
-        ),
-      );
+      _db.into(_db.sessions).insertOnConflictUpdate(_companion(s));
+
+  SessionsCompanion _companion(ArcherySession s) => SessionsCompanion.insert(
+    id: s.id,
+    date: s.date,
+    completed: Value(s.isComplete),
+    json: jsonEncode(s.toJson()),
+  );
 
   Future<void> delete(String id) =>
       (_db.delete(_db.sessions)..where((t) => t.id.equals(id))).go();
@@ -65,10 +84,10 @@ class SessionRepository {
     }
   }
 
-  /// Copia de seguridad de todas las sesiones en JSON.
+  /// Copia de seguridad de todas las sesiones en JSON compacto.
   Future<String> exportJson() async {
     final sessions = await all();
-    return const JsonEncoder.withIndent('  ').convert({
+    return jsonEncode({
       'format': backupFormat,
       'version': backupVersion,
       'exportedAt': DateTime.now().toIso8601String(),
@@ -76,9 +95,17 @@ class SessionRepository {
     });
   }
 
-  /// Importa una copia (o una sola sesión). Las sesiones con el mismo id se
-  /// sobrescriben. Lanza [FormatException] si el texto no es válido.
+  /// Importa una copia (o una sola sesión) en una única transacción.
+  ///
+  /// - Se validan las sesiones; las inválidas se descartan.
+  /// - Si una sesión ya existe se conserva la que tenga más flechas: restaurar
+  ///   una copia antigua nunca machaca datos locales más avanzados.
+  ///
+  /// Lanza [FormatException] si el texto no es válido o es demasiado grande.
   Future<ImportResult> importJson(String text) async {
+    if (text.length > maxImportChars) {
+      throw const FormatException('La copia es demasiado grande');
+    }
     final Object? data;
     try {
       data = jsonDecode(text);
@@ -90,21 +117,50 @@ class SessionRepository {
       if (data['format'] != backupFormat) {
         throw const FormatException('No es una copia de Archery Tracking');
       }
+      final v = data['version'];
+      if (v is! int || v > backupVersion) {
+        throw const FormatException(
+          'La copia es de una versión más nueva de la app',
+        );
+      }
       items = data['sessions'] as List;
     } else if (data is Map<String, dynamic> && data.containsKey('rounds')) {
       items = [data];
     } else {
       throw const FormatException('No es una copia de Archery Tracking');
     }
-    var ok = 0, bad = 0;
-    for (final item in items) {
-      try {
-        await save(ArcherySession.fromJson(item as Map<String, dynamic>));
-        ok++;
-      } catch (_) {
-        bad++;
-      }
+    if (items.length > maxImportSessions) {
+      throw const FormatException('La copia tiene demasiadas sesiones');
     }
-    return ImportResult(imported: ok, skipped: bad);
+
+    var imported = 0, updated = 0, kept = 0, skipped = 0;
+    await _db.transaction(() async {
+      for (final item in items) {
+        final ArcherySession incoming;
+        try {
+          incoming = ArcherySession.fromJson(item as Map<String, dynamic>);
+          validateSession(incoming);
+        } catch (_) {
+          skipped++;
+          continue;
+        }
+        final existing = await byId(incoming.id);
+        if (existing == null) {
+          await save(incoming);
+          imported++;
+        } else if (incoming.arrowCount > existing.arrowCount) {
+          await save(incoming);
+          updated++;
+        } else {
+          kept++;
+        }
+      }
+    });
+    return ImportResult(
+      imported: imported,
+      updated: updated,
+      keptLocal: kept,
+      skipped: skipped,
+    );
   }
 }

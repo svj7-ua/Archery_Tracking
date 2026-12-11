@@ -60,7 +60,8 @@ void main() {
     expect(find.textContaining('1/36 flechas'), findsOneWidget);
 
     // Volver al inicio: la sesión aparece "En curso" y se puede retomar.
-    await tester.tap(find.byType(BackButton));
+    // El atrás del sistema (Android) vuelve al inicio, no cierra la app.
+    await tester.binding.handlePopRoute();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await settle(tester);
     expect(find.text('En curso'), findsOneWidget);

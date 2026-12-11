@@ -1,0 +1,64 @@
+import 'scoring.dart';
+import 'session_models.dart';
+import 'stats.dart';
+import 'target_faces.dart';
+
+/// Un punto de la gráfica de progreso.
+class ProgressPoint {
+  const ProgressPoint({
+    required this.date,
+    required this.average,
+    required this.total,
+    required this.arrowCount,
+    required this.sessionId,
+  });
+
+  final DateTime date;
+
+  /// Media por flecha de las tandas que cumplen el filtro.
+  final double average;
+  final int total;
+  final int arrowCount;
+  final String sessionId;
+}
+
+/// Distancias (m) presentes en las sesiones, de mayor a menor.
+List<int> distancesIn(Iterable<ArcherySession> sessions) {
+  final set = {
+    for (final s in sessions)
+      for (final r in s.rounds) r.spec.distanceM,
+  };
+  return set.toList()..sort((a, b) => b.compareTo(a));
+}
+
+/// Serie temporal (de la más antigua a la más reciente) para comparar
+/// sesiones. Solo cuentan las flechas de las tandas con la distancia
+/// [distanceM] (todas si es null) y, si se indica, del arco [bow]. Las
+/// sesiones sin ninguna flecha que cumpla el filtro se omiten.
+List<ProgressPoint> progressSeries(
+  Iterable<ArcherySession> sessions, {
+  int? distanceM,
+  BowType? bow,
+}) {
+  final points = <ProgressPoint>[];
+  for (final s in sessions) {
+    if (bow != null && s.bow != bow) continue;
+    final arrows = <Arrow>[
+      for (final r in s.rounds)
+        if (distanceM == null || r.spec.distanceM == distanceM) ...r.arrows,
+    ];
+    if (arrows.isEmpty) continue;
+    final st = computeStats(arrows);
+    points.add(
+      ProgressPoint(
+        date: s.date,
+        average: st.average,
+        total: st.total,
+        arrowCount: st.count,
+        sessionId: s.id,
+      ),
+    );
+  }
+  points.sort((a, b) => a.date.compareTo(b.date));
+  return points;
+}

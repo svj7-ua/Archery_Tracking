@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app.dart';
 import '../../domain/round_templates.dart';
 import '../../domain/session_models.dart';
 import '../../domain/target_faces.dart';
@@ -51,19 +52,48 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     _template = null; // la configuración ya no coincide con la plantilla
   });
 
+  /// «Sala» solo tiene sentido con distancias de recinto cubierto (≤ 25 m):
+  /// con compuesto activa la regla del 10 interior, que al aire libre
+  /// puntuaría mal.
+  String? get _indoorProblem {
+    if (_indoor && _rounds.any((r) => r.distanceM > 25)) {
+      return 'Sala solo es válida con distancias de 25 m o menos.';
+    }
+    if (!_indoor && _bow == BowType.compound && _rounds.every((r) => r.distanceM <= 25) &&
+        _rounds.any((r) => r.face.spots > 1)) {
+      return 'Con diana triple en compuesto activa «Sala» (10 interior).';
+    }
+    return null;
+  }
+
   Future<void> _start() async {
     if (_starting) return;
+    final problem = _indoorProblem;
+    if (problem != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem)));
+      return;
+    }
     setState(() => _starting = true);
-    final session = ArcherySession(
-      id: newSessionId(),
-      date: DateTime.now(),
-      bow: _bow,
-      name: _name.text.trim().isEmpty ? null : _name.text.trim(),
-      indoor: _indoor,
-      rounds: [for (final r in _rounds) SessionRound(r)],
-    );
-    await ref.read(repositoryProvider).save(session);
-    if (mounted) context.go('/session/${session.id}');
+    try {
+      final session = ArcherySession(
+        id: newSessionId(),
+        date: DateTime.now(),
+        bow: _bow,
+        name: _name.text.trim().isEmpty ? null : _name.text.trim(),
+        indoor: _indoor,
+        rounds: [for (final r in _rounds) SessionRound(r)],
+      );
+      await ref.read(repositoryProvider).save(session);
+      if (mounted) context.go(sessionPath(session.id));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo crear la sesión: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
   }
 
   @override
@@ -104,7 +134,13 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 ButtonSegment(value: b, label: Text(b.label)),
             ],
             selected: {_bow},
-            onSelectionChanged: (s) => setState(() => _bow = s.first),
+            onSelectionChanged: (s) => setState(() {
+              _bow = s.first;
+              // La plantilla elegida ya no es oficial para este arco.
+              if (_template != null && !_template!.bows.contains(_bow)) {
+                _template = null;
+              }
+            }),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

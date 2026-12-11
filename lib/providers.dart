@@ -15,31 +15,73 @@ final repositoryProvider = Provider<SessionRepository>(
   (ref) => SessionRepository(ref.watch(databaseProvider)),
 );
 
-/// Todas las sesiones guardadas, de la más reciente a la más antigua.
-final sessionsProvider = StreamProvider<List<ArcherySession>>(
+/// Todas las sesiones guardadas, de la más reciente a la más antigua. Se
+/// libera al salir de las pantallas que la usan (cada flecha anotada no debe
+/// volver a decodificar todo el historial).
+final sessionsProvider = StreamProvider.autoDispose<List<ArcherySession>>(
   (ref) => ref.watch(repositoryProvider).watchAll(),
 );
 
-/// Sesión que se está anotando. Cada flecha se guarda en el momento, así que
-/// si la app se cierra se puede retomar donde se quedó.
+/// Último error de guardado, para avisar al usuario (la flecha se ve en
+/// pantalla pero no llegó a la base de datos).
+class SaveErrorNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void report(String message) => state = message;
+  void clear() => state = null;
+}
+
+final saveErrorProvider = NotifierProvider<SaveErrorNotifier, String?>(
+  SaveErrorNotifier.new,
+);
+
+/// Sesión que se está anotando. Cada cambio se guarda en el momento y los
+/// guardados se encadenan (se ejecutan en orden), así que si la app se cierra
+/// se puede retomar donde se quedó.
 class ActiveSessionNotifier extends Notifier<ArcherySession?> {
+  Future<void> _pending = Future.value();
+  String? _requestedId;
+
   @override
   ArcherySession? build() => null;
 
   SessionRepository get _repo => ref.read(repositoryProvider);
 
+  /// Carga una sesión. Si mientras tanto se pidió otra, se descarta el
+  /// resultado obsoleto.
   Future<void> load(String id) async {
-    state = await _repo.byId(id);
+    _requestedId = id;
+    state = null;
+    final s = await _repo.byId(id);
+    if (_requestedId != id) return;
+    state = s;
   }
 
-  void clear() => state = null;
+  void clear() {
+    _requestedId = null;
+    state = null;
+  }
+
+  /// Espera a que terminen los guardados pendientes.
+  Future<void> flush() => _pending;
+
+  void _persist(ArcherySession s) {
+    _pending = _pending
+        .then((_) => _repo.save(s))
+        .catchError((Object _) {
+          ref
+              .read(saveErrorProvider.notifier)
+              .report('No se pudo guardar la última flecha. Reintenta.');
+        });
+  }
 
   Future<void> addArrow(Arrow arrow) async {
     final s = state;
     if (s == null || s.isComplete) return;
     final next = s.withArrow(arrow);
     state = next;
-    await _repo.save(next);
+    _persist(next);
   }
 
   Future<void> undo() async {
@@ -47,7 +89,7 @@ class ActiveSessionNotifier extends Notifier<ArcherySession?> {
     if (s == null || s.arrowCount == 0) return;
     final next = s.withoutLastArrow();
     state = next;
-    await _repo.save(next);
+    _persist(next);
   }
 }
 

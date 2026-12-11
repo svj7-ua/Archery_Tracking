@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:archery_tracking/domain/keypad.dart';
 import 'package:archery_tracking/domain/match/cumulative_match.dart';
 import 'package:archery_tracking/domain/match/match_common.dart';
 import 'package:archery_tracking/domain/match/opponent.dart';
@@ -394,6 +395,22 @@ void main() {
         [End([])],
       );
       expect(r.withoutLastArrow().ends, isEmpty);
+    });
+  });
+
+  group('teclado numérico', () {
+    List<String> labels(TargetFace f, {bool inner = false}) =>
+        keypadArrows(f, compoundInnerTen: inner).map((a) => a.label).toList();
+
+    test('diana completa: X, 10..1, M', () {
+      expect(labels(wa122), ['X', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'M']);
+    });
+    test('reducida de 80 y triple solo ofrecen valores que existen', () {
+      expect(labels(wa80Reduced), ['X', '10', '9', '8', '7', '6', '5', 'M']);
+      expect(labels(wa40Triple), ['X', '10', '9', '8', '7', '6', 'M']);
+    });
+    test('compuesto en sala no ofrece un 10 aparte de la X', () {
+      expect(labels(wa40Triple, inner: true), ['X', '9', '8', '7', '6', 'M']);
     });
   });
 }

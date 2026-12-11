@@ -99,7 +99,7 @@ void main() {
   });
 
   test('importar texto inválido lanza FormatException', () async {
-    expect(() => repo.importJson('no es json'), throwsFormatException);
+    await expectLater(repo.importJson('no es json'), throwsFormatException);
     expect(() => repo.importJson('{"foo":1}'), throwsFormatException);
     expect(
       () => repo.importJson('{"format":"otra","sessions":[]}'),
@@ -113,5 +113,105 @@ void main() {
         '{"format":"archery_tracking_backup","version":1,"sessions":[${jsonEncode(good)},{"id":"x"}]}';
     final r = await repo.importJson(text);
     expect((r.imported, r.skipped), (1, 1));
+  });
+
+  test('importar no machaca una sesión local con más flechas', () async {
+    await repo.save(make('a', arrows: 5));
+    final old = make('a', arrows: 1).toJson();
+    final text = jsonEncode({
+      'format': 'archery_tracking_backup',
+      'version': 1,
+      'sessions': [old],
+    });
+    final r = await repo.importJson(text);
+    expect((r.imported, r.updated, r.keptLocal, r.skipped), (0, 0, 1, 0));
+    expect((await repo.byId('a'))!.arrowCount, 5);
+
+    // Una copia con más flechas sí actualiza.
+    final newer = make('a', arrows: 6).toJson();
+    final r2 = await repo.importJson(
+      jsonEncode({'format': 'archery_tracking_backup', 'version': 1, 'sessions': [newer]}),
+    );
+    expect(r2.updated, 1);
+    expect((await repo.byId('a'))!.arrowCount, 6);
+  });
+
+  test('los datos hostiles o incoherentes se descartan', () async {
+    Map<String, dynamic> base() => make('ok', arrows: 2).toJson();
+    final bad = <Map<String, dynamic>>[
+      {...base(), 'id': 'con/barra'},
+      {...base(), 'id': ''},
+      {
+        ...base(),
+        'rounds': [
+          {
+            'spec': {'face': 'wa122', 'dist': 70, 'ends': 2, 'ape': 10000000},
+            'ends': <dynamic>[],
+          },
+        ],
+      },
+      {
+        ...base(),
+        'rounds': [
+          {
+            'spec': {'face': 'wa122', 'dist': 70, 'ends': 1, 'ape': 3},
+            'ends': [
+              [
+                {'v': 9},
+              ],
+              [
+                {'v': 9},
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        ...base(),
+        'rounds': [
+          {
+            'spec': {'face': 'wa80r', 'dist': 50, 'ends': 1, 'ape': 3},
+            'ends': [
+              [
+                {'v': 3},
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        ...base(),
+        'rounds': [
+          {
+            'spec': {'face': 'wa122', 'dist': 70, 'ends': 1, 'ape': 3},
+            'ends': [
+              [
+                {'v': 9, 'x': true},
+              ],
+            ],
+          },
+        ],
+      },
+    ];
+    final text = jsonEncode({
+      'format': 'archery_tracking_backup',
+      'version': 1,
+      'sessions': bad,
+    });
+    final r = await repo.importJson(text);
+    expect(r.skipped, bad.length);
+    expect(r.imported, 0);
+    expect(await repo.all(), isEmpty);
+  });
+
+  test('importar es todo o nada si el texto es enorme', () async {
+    final huge = 'x' * (SessionRepository.maxImportChars + 1);
+    await expectLater(repo.importJson(huge), throwsFormatException);
+  });
+
+  test('ida y vuelta conserva todo el JSON de la sesión', () async {
+    final s = make('rt', arrows: 4);
+    await repo.save(s);
+    expect((await repo.byId('rt'))!.toJson(), s.toJson());
   });
 }
