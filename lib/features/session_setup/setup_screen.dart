@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
+import '../../domain/equipment.dart';
 import '../../domain/round_templates.dart';
 import '../../domain/session_models.dart';
 import '../../domain/target_faces.dart';
@@ -30,6 +31,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     const RoundSpec(face: wa122, distanceM: 70, ends: 6, arrowsPerEnd: 6),
   ];
   bool _starting = false;
+  ShootingMode _mode = ShootingMode.competition;
+  String? _bowId;
+  String? _arrowId;
 
   @override
   void dispose() {
@@ -70,7 +74,11 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   Future<void> _start() async {
     if (_starting) return;
-    final problem = _indoorProblem;
+    final problem =
+        _indoorProblem ??
+        (_mode == ShootingMode.arrowSelection && _arrowId == null
+            ? "Elige el perfil de flechas que vas a numerar."
+            : null);
     if (problem != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(problem)));
@@ -78,12 +86,20 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     }
     setState(() => _starting = true);
     try {
+      final bow = _find(ref.read(bowProfilesProvider).value, _bowId);
+      final arrow = _find(ref.read(arrowProfilesProvider).value, _arrowId);
+      if (_mode == ShootingMode.arrowSelection && arrow == null) {
+        throw "Elige un perfil de flechas válido";
+      }
       final session = ArcherySession(
         id: newSessionId(),
         date: DateTime.now(),
         bow: _bow,
         name: _name.text.trim().isEmpty ? null : _name.text.trim(),
         indoor: _indoor,
+        mode: _mode,
+        bowProfile: bow,
+        arrowProfile: arrow,
         rounds: [for (final r in _rounds) SessionRound(r)],
       );
       await ref.read(repositoryProvider).save(session);
@@ -102,8 +118,15 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   @override
   Widget build(BuildContext context) {
     final totalArrows = _rounds.fold(0, (s, r) => s + r.totalArrows);
+    final bows = ref.watch(bowProfilesProvider).value ?? const <BowProfile>[];
+    final arrows =
+        ref.watch(arrowProfilesProvider).value ?? const <ArrowProfile>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('Nuevo tiro conteado')),
+      appBar: AppBar(
+        title: Text(
+          _mode.scored ? "Nuevo tiro conteado" : "Nuevo tiro: ${_mode.label}",
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -128,6 +151,108 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               border: OutlineInputBorder(),
             ),
           ),
+          const SizedBox(height: 16),
+          const Text('Modo'),
+          const SizedBox(height: 8),
+          SegmentedButton<ShootingMode>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: ShootingMode.competition,
+                label: Text('Competición'),
+              ),
+              ButtonSegment(
+                value: ShootingMode.training,
+                label: Text('Entreno'),
+              ),
+              ButtonSegment(
+                value: ShootingMode.arrowSelection,
+                label: Text('Flechas'),
+              ),
+            ],
+            selected: {_mode},
+            onSelectionChanged: (s) => setState(() {
+              _mode = s.first;
+              if (_mode == ShootingMode.arrowSelection) {
+                _template = null;
+                _rounds = [
+                  const RoundSpec(
+                    face: wa40,
+                    distanceM: 18,
+                    ends: 4,
+                    arrowsPerEnd: 6,
+                  ),
+                ];
+                _indoor = true;
+              }
+            }),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(switch (_mode) {
+              ShootingMode.competition =>
+                'Con puntuación. Cuenta para tus resultados.',
+              ShootingMode.training =>
+                'Solo se registra dónde impacta cada flecha; se analiza la '
+                    'agrupación sin puntuar.',
+              ShootingMode.arrowSelection =>
+                'Sin puntuar: registra el número de cada flecha y su impacto '
+                    'para elegir tus mejores flechas.',
+            }, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String?>(
+            initialValue: bows.any((b) => b.id == _bowId) ? _bowId : null,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Perfil de arco (opcional)',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Sin perfil')),
+              for (final b in bows)
+                DropdownMenuItem(
+                  value: b.id,
+                  child: Text(
+                    b.summary.isEmpty ? b.name : '${b.name} · ${b.summary}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (v) => setState(() => _bowId = v),
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String?>(
+            initialValue: arrows.any((a) => a.id == _arrowId) ? _arrowId : null,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: _mode == ShootingMode.arrowSelection
+                  ? 'Perfil de flechas (obligatorio)'
+                  : 'Perfil de flechas (opcional)',
+              border: const OutlineInputBorder(),
+            ),
+            items: [
+              if (_mode != ShootingMode.arrowSelection)
+                const DropdownMenuItem(value: null, child: Text('Sin perfil')),
+              for (final a in arrows)
+                DropdownMenuItem(
+                  value: a.id,
+                  child: Text(
+                    '${a.name} · ${a.summary}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (v) => setState(() => _arrowId = v),
+          ),
+          if (bows.isEmpty || arrows.isEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => context.go('/equipment'),
+                child: const Text('Crear perfiles de equipo'),
+              ),
+            ),
           const SizedBox(height: 16),
           const Text('Tipo de arco'),
           const SizedBox(height: 8),
@@ -360,4 +485,13 @@ class _Stepper extends StatelessWidget {
       ],
     );
   }
+}
+
+T? _find<T extends Object>(List<T>? list, String? id) {
+  if (list == null || id == null) return null;
+  for (final p in list) {
+    final pid = p is BowProfile ? p.id : (p as ArrowProfile).id;
+    if (pid == id) return p;
+  }
+  return null;
 }

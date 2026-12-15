@@ -3,9 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
+import '../../domain/analysis/dispersion_stats.dart';
+import '../../domain/analysis/samples.dart';
 import '../../domain/keypad.dart';
 import '../../domain/scoring.dart';
 import '../../domain/session_models.dart';
+import '../../domain/stats.dart';
 import '../../providers.dart';
 import '../../ui/arrow_colors.dart';
 import 'position_entry.dart';
@@ -24,6 +27,7 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
   bool _loaded = false;
   Object? _loadError;
   bool _positionMode = false;
+  int? _arrowNumber;
 
   @override
   void initState() {
@@ -53,6 +57,65 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
         curve: Curves.easeOut,
       );
     });
+  }
+
+  /// Entrada de impactos sin puntuación (Entrenamiento y Selección de
+  /// flechas): siempre por posición; en selección de flechas se elige antes
+  /// el número de la flecha, y tras confirmar pasa a la siguiente.
+  Widget _unscoredControls(ArcherySession s, int ri, BoxConstraints box) {
+    final profile = s.arrowProfile;
+    final picking = s.mode == ShootingMode.arrowSelection && profile != null;
+    final counts = <int, int>{};
+    for (final a in s.arrows) {
+      if (a.n != null) counts[a.n!] = (counts[a.n!] ?? 0) + 1;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (picking)
+          SizedBox(
+            height: 52,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              children: [
+                for (final n in profile.numbers)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: ChoiceChip(
+                      label: Text(
+                        counts[n] == null ? '$n' : '$n · ${counts[n]}',
+                      ),
+                      selected: _arrowNumber == n,
+                      onSelected: (_) => setState(() => _arrowNumber = n),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        PositionEntry(
+          session: s,
+          round: s.rounds[ri],
+          unscored: true,
+          arrowNumber: picking ? _arrowNumber : null,
+          requireNumber: picking,
+          onConfirmed: !picking
+              ? null
+              : () => setState(() {
+                  final n = _arrowNumber;
+                  if (n != null) _arrowNumber = n % profile.count + 1;
+                }),
+          maxSide:
+              (box.maxHeight -
+                      90 -
+                      (picking ? 52 : 0) -
+                      (s.rounds[ri].spec.face.spots > 1 ? 48 : 0) -
+                      100 -
+                      110)
+                  .clamp(120.0, 300.0),
+        ),
+      ],
+    );
   }
 
   @override
@@ -88,7 +151,7 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
     final ri = s.currentRoundIndex;
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.name ?? 'Tiro conteado'),
+        title: Text(s.name ?? (s.mode.scored ? 'Tiro conteado' : s.mode.label)),
         actions: [
           IconButton(
             tooltip: 'Deshacer última flecha',
@@ -103,7 +166,10 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
       body: LayoutBuilder(
         builder: (context, box) => Column(
           children: [
-            _TotalsBar(session: s),
+            if (s.mode.scored)
+              _TotalsBar(session: s)
+            else
+              _UnscoredBar(session: s),
             Expanded(
               child: _EndsList(
                 session: s,
@@ -111,7 +177,9 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
                 controller: _scroll,
               ),
             ),
-            if (ri != null) ...[
+            if (ri != null && !s.mode.scored)
+              _unscoredControls(s, ri, box)
+            else if (ri != null) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: SegmentedButton<bool>(
@@ -247,10 +315,11 @@ class _EndsList extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
-              Text(
-                '${r.total}/${r.spec.maxScore}',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
+              if (session.mode.scored)
+                Text(
+                  '${r.total}/${r.spec.maxScore}',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
             ],
           ),
         ),
@@ -266,16 +335,17 @@ class _EndsList extends StatelessWidget {
             isCurrent && (!hasEnd || end!.arrows.length < r.spec.arrowsPerEnd);
         final arrows = end == null
             ? const <Arrow>[]
-            : (isOpen ? end.arrows : end.sorted);
+            : ((isOpen || !session.mode.scored) ? end.arrows : end.sorted);
         if (end != null) running += end.total;
         items.add(
           _EndRow(
             number: ei + 1,
             arrows: arrows,
             slots: r.spec.arrowsPerEnd,
-            endTotal: end?.total,
-            running: end == null ? null : running,
+            endTotal: session.mode.scored ? end?.total : null,
+            running: (end == null || !session.mode.scored) ? null : running,
             highlight: isOpen,
+            scored: session.mode.scored,
           ),
         );
       }
@@ -292,8 +362,10 @@ class _EndRow extends StatelessWidget {
     required this.endTotal,
     required this.running,
     required this.highlight,
+    required this.scored,
   });
 
+  final bool scored;
   final int number;
   final List<Arrow> arrows;
   final int slots;
@@ -317,7 +389,7 @@ class _EndRow extends StatelessWidget {
               children: [
                 for (var i = 0; i < slots; i++)
                   i < arrows.length
-                      ? _ArrowChip(arrow: arrows[i])
+                      ? _ArrowChip(arrow: arrows[i], scored: scored)
                       : const _EmptyChip(),
               ],
             ),
@@ -345,12 +417,13 @@ class _EndRow extends StatelessWidget {
 }
 
 class _ArrowChip extends StatelessWidget {
-  const _ArrowChip({required this.arrow});
+  const _ArrowChip({required this.arrow, this.scored = true});
   final Arrow arrow;
+  final bool scored;
 
   @override
   Widget build(BuildContext context) {
-    final c = arrowColor(arrow);
+    final c = scored ? arrowColor(arrow) : const Color(0xFFCFD8DC);
     return Container(
       width: 30,
       height: 30,
@@ -362,7 +435,7 @@ class _ArrowChip extends StatelessWidget {
       ),
       child: FittedBox(
         child: Text(
-          arrow.label,
+          scored ? arrow.label : (arrow.n?.toString() ?? "·"),
           style: TextStyle(
             color: onColor(c),
             fontWeight: FontWeight.bold,
@@ -463,17 +536,95 @@ class _FinishedBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Sesión completada: ${session.total}/${session.maxScore}',
+              session.mode.scored
+                  ? "Sesión completada: ${session.total}/${session.maxScore}"
+                  : "Sesión completada: ${session.arrowCount} impactos",
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: () => context.go(detailPath(session.id)),
               icon: const Icon(Icons.bar_chart),
-              label: const Text('Ver resumen y compartir'),
+              label: Text(
+                session.mode == ShootingMode.arrowSelection
+                    ? 'Ver ranking de flechas'
+                    : 'Ver resumen y compartir',
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Barra superior de las sesiones sin puntuación: impactos registrados y,
+/// si ya hay suficientes, dispersión media del grupo (cm) y atípicos.
+class _UnscoredBar extends StatelessWidget {
+  const _UnscoredBar({required this.session});
+  final ArcherySession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final style = TextStyle(color: cs.onPrimaryContainer);
+    final samples = samplesOf([session]);
+    var excluded = 0;
+    double? radius;
+    for (final x in samples) {
+      final a = SampleAnalysis.of(x);
+      excluded += a.excluded;
+    }
+    final g = computeGroup(session.arrows);
+    if (g != null && g.n >= 2) radius = g.meanRadiusCm;
+    final profile = [
+      if (session.bowProfile != null) session.bowProfile!.name,
+      if (session.arrowProfile != null) session.arrowProfile!.name,
+    ].join(' · ');
+    return Container(
+      width: double.infinity,
+      color: cs.primaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${session.arrowCount}/${session.plannedArrows} impactos',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: cs.onPrimaryContainer,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  profile.isEmpty
+                      ? '${session.mode.label} · sin puntuar'
+                      : '${session.mode.label} · $profile',
+                  style: style,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                radius == null ? '—' : '${radius.toStringAsFixed(1)} cm',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(color: cs.onPrimaryContainer),
+              ),
+              Text(
+                session.mode == ShootingMode.training && excluded > 0
+                    ? 'radio medio · $excluded atípico${excluded == 1 ? '' : 's'}'
+                    : 'radio medio',
+                style: style,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

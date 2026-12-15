@@ -5,11 +5,17 @@ import 'target_faces.dart';
 /// Una flecha: valor (0 = M, 1..10) más X y, opcionalmente, su posición en cm
 /// respecto al centro del spot (x derecha, y arriba).
 class Arrow {
-  const Arrow(this.value, {this.isX = false, this.xCm, this.yCm, this.spot = 0})
-    : assert(value >= 0 && value <= 10),
-      assert(!isX || value == 10);
+  const Arrow(
+    this.value, {
+    this.isX = false,
+    this.xCm,
+    this.yCm,
+    this.spot = 0,
+    this.n,
+  }) : assert(value >= 0 && value <= 10),
+       assert(!isX || value == 10);
 
-  const Arrow.miss({this.xCm, this.yCm, this.spot = 0})
+  const Arrow.miss({this.xCm, this.yCm, this.spot = 0, this.n})
     : value = 0,
       isX = false;
 
@@ -18,6 +24,10 @@ class Arrow {
   final double? xCm;
   final double? yCm;
   final int spot;
+
+  /// Número de la flecha física (selección de flechas); null si no se
+  /// registra.
+  final int? n;
 
   bool get isMiss => value == 0;
   bool get hasPosition => xCm != null && yCm != null;
@@ -43,7 +53,10 @@ class Arrow {
     }
   }
 
-  Arrow withoutPosition() => Arrow(value, isX: isX, spot: spot);
+  Arrow withoutPosition() => Arrow(value, isX: isX, spot: spot, n: n);
+
+  Arrow withNumber(int? number) =>
+      Arrow(value, isX: isX, xCm: xCm, yCm: yCm, spot: spot, n: number);
 
   Map<String, dynamic> toJson() => {
     'v': value,
@@ -51,6 +64,7 @@ class Arrow {
     if (xCm != null) 'px': xCm,
     if (yCm != null) 'py': yCm,
     if (spot != 0) 's': spot,
+    if (n != null) 'n': n,
   };
 
   factory Arrow.fromJson(Map<String, dynamic> j) => Arrow(
@@ -59,6 +73,7 @@ class Arrow {
     xCm: (j['px'] as num?)?.toDouble(),
     yCm: (j['py'] as num?)?.toDouble(),
     spot: (j['s'] as int?) ?? 0,
+    n: j['n'] as int?,
   );
 
   @override
@@ -68,10 +83,11 @@ class Arrow {
       other.isX == isX &&
       other.xCm == xCm &&
       other.yCm == yCm &&
-      other.spot == spot;
+      other.spot == spot &&
+      other.n == n;
 
   @override
-  int get hashCode => Object.hash(value, isX, xCm, yCm, spot);
+  int get hashCode => Object.hash(value, isX, xCm, yCm, spot, n);
 
   @override
   String toString() => label;
@@ -92,21 +108,22 @@ Arrow scoreArrow(
   bool compoundInnerTen = false,
   double arrowRadiusCm = 0,
   int spot = 0,
+  int? n,
 }) {
   final r = math.max(0.0, math.sqrt(xCm * xCm + yCm * yCm) - arrowRadiusCm);
   // Tolerancia para que una flecha exactamente en la línea (p. ej. 18,3 cm)
   // no falle por redondeo de coma flotante (6,1 no es representable).
   const eps = 1e-9;
   if (r <= face.xRadiusCm + eps) {
-    return Arrow(10, isX: true, xCm: xCm, yCm: yCm, spot: spot);
+    return Arrow(10, isX: true, xCm: xCm, yCm: yCm, spot: spot, n: n);
   }
   for (var v = 10; v >= face.minValue; v--) {
     if (r <= face.ringOuterRadius(v) + eps) {
       final value = (compoundInnerTen && v == 10) ? 9 : v;
-      return Arrow(value, xCm: xCm, yCm: yCm, spot: spot);
+      return Arrow(value, xCm: xCm, yCm: yCm, spot: spot, n: n);
     }
   }
-  return Arrow.miss(xCm: xCm, yCm: yCm, spot: spot);
+  return Arrow.miss(xCm: xCm, yCm: yCm, spot: spot, n: n);
 }
 
 /// Suma de una lista de flechas (X cuenta 10, M cuenta 0).

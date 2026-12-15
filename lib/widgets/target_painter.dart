@@ -28,6 +28,7 @@ class TargetPainter extends CustomPainter {
     this.markerCm,
     this.group,
     this.crosshair = false,
+    this.marks = const [],
   });
 
   final TargetFace face;
@@ -45,6 +46,9 @@ class TargetPainter extends CustomPainter {
 
   /// Cruz en el centro de la vista (para la lupa).
   final bool crosshair;
+
+  /// Impactos con color propio (flechas de un ranking, atípicos huecos...).
+  final List<ImpactMark> marks;
 
   Offset _px(Size size, double xCm, double yCm) => Offset(
     size.width / 2 + (xCm - viewCenterCm.dx) * pxPerCm,
@@ -95,6 +99,23 @@ class TargetPainter extends CustomPainter {
       canvas.drawCircle(p, 4, ring);
     }
 
+    for (final m in marks) {
+      final p = _px(size, m.xCm, m.yCm);
+      if (m.hollow) {
+        canvas.drawCircle(
+          p,
+          5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = m.color,
+        );
+      } else {
+        canvas.drawCircle(p, 4.5, Paint()..color = m.color);
+        canvas.drawCircle(p, 4.5, ring);
+      }
+    }
+
     final g = group;
     if (g != null) {
       final p = _px(size, g.centerXCm, g.centerYCm);
@@ -136,6 +157,7 @@ class TargetPainter extends CustomPainter {
       old.markerCm != markerCm ||
       old.crosshair != crosshair ||
       old.group != group ||
+      !identical(old.marks, marks) ||
       old.arrows.length != arrows.length ||
       !_sameArrows(old.arrows, arrows);
 
@@ -156,6 +178,7 @@ class ImpactMap extends StatelessWidget {
     required this.arrows,
     this.spot,
     this.size = 280,
+    this.marks = const [],
   });
 
   final TargetFace face;
@@ -164,6 +187,9 @@ class ImpactMap extends StatelessWidget {
   /// Spot a mostrar en dianas triples (null = todos juntos).
   final int? spot;
   final double size;
+
+  /// Marcas extra (p. ej. atípicos como anillos huecos).
+  final List<ImpactMark> marks;
 
   @override
   Widget build(BuildContext context) {
@@ -189,10 +215,21 @@ class ImpactMap extends StatelessWidget {
               pxPerCm: pxPerCm,
               arrows: shown,
               group: g,
+              marks: marks,
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Impacto dibujado con un color propio. [hollow] = excluido (atípico): se
+/// sigue viendo, pero como anillo vacío.
+class ImpactMark {
+  const ImpactMark(this.xCm, this.yCm, this.color, {this.hollow = false});
+  final double xCm;
+  final double yCm;
+  final Color color;
+  final bool hollow;
 }

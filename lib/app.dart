@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'features/elimination/elimination_screen.dart';
+import 'features/equipment/equipment_screen.dart';
 import 'features/history/progress_screen.dart';
 import 'features/history/session_detail_screen.dart';
 import 'features/home/home_screen.dart';
@@ -39,6 +40,10 @@ class _ArcheryAppState extends State<ArcheryApp> {
         builder: (_, _) => const HomeScreen(),
         routes: [
           GoRoute(path: 'new', builder: (_, _) => const SetupScreen()),
+          GoRoute(
+            path: 'equipment',
+            builder: (_, _) => const EquipmentScreen(),
+          ),
           GoRoute(path: 'progress', builder: (_, _) => const ProgressScreen()),
           GoRoute(
             path: 'elimination',

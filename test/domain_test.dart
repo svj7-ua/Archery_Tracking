@@ -23,10 +23,13 @@ void main() {
       expect(wa122.ringOuterRadius(1), closeTo(61, 1e-9));
       expect(wa122.xRadiusCm, closeTo(3.05, 1e-9));
     });
-    test('reducida de 80 cm llega al 5 (24 cm) y triple de 40 al 6 (10 cm)', () {
-      expect(wa80Reduced.scoringRadiusCm, closeTo(24, 1e-9));
-      expect(wa40Triple.scoringRadiusCm, closeTo(10, 1e-9));
-    });
+    test(
+      'reducida de 80 cm llega al 5 (24 cm) y triple de 40 al 6 (10 cm)',
+      () {
+        expect(wa80Reduced.scoringRadiusCm, closeTo(24, 1e-9));
+        expect(wa40Triple.scoringRadiusCm, closeTo(10, 1e-9));
+      },
+    );
   });
 
   group('scoreArrow', () {
@@ -75,7 +78,10 @@ void main() {
       expect(Arrow.fromLabel('7').value, 7);
       const a = Arrow(9, xCm: 1.5, yCm: -2, spot: 1);
       expect(Arrow.fromJson(a.toJson()), a);
-      expect(const Arrow(10, isX: true).sortKey > const Arrow(10).sortKey, true);
+      expect(
+        const Arrow(10, isX: true).sortKey > const Arrow(10).sortKey,
+        true,
+      );
     });
   });
 
@@ -269,7 +275,11 @@ void main() {
       }
     });
     test('la flecha de desempate es válida y tiene posición', () {
-      final opp = Opponent(OpponentLevel.olympic, MatchStyle.sets, random: math.Random(1));
+      final opp = Opponent(
+        OpponentLevel.olympic,
+        MatchStyle.sets,
+        random: math.Random(1),
+      );
       for (var i = 0; i < 200; i++) {
         final a = opp.shootOffArrow();
         expect(a.hasPosition, true);
@@ -333,38 +343,40 @@ void main() {
         }
       }
     });
-    test('rival con 10 interior: todo 10 es X y el desempate respeta la regla', () {
-      final opp = Opponent(
-        OpponentLevel.olympic,
-        MatchStyle.cumulative,
-        face: wa40,
-        compoundInnerTen: true,
-        random: math.Random(5),
-      );
-      for (var i = 0; i < 300; i++) {
-        for (final a in opp.shootEnd()) {
-          if (a.value == 10) expect(a.isX, true);
+    test(
+      'rival con 10 interior: todo 10 es X y el desempate respeta la regla',
+      () {
+        final opp = Opponent(
+          OpponentLevel.olympic,
+          MatchStyle.cumulative,
+          face: wa40,
+          compoundInnerTen: true,
+          random: math.Random(5),
+        );
+        for (var i = 0; i < 300; i++) {
+          for (final a in opp.shootEnd()) {
+            if (a.value == 10) expect(a.isX, true);
+          }
+          final so = opp.shootOffArrow();
+          if (so.value == 10) expect(so.isX, true);
         }
-        final so = opp.shootOffArrow();
-        if (so.value == 10) expect(so.isX, true);
-      }
-    });
-    test('el rival olímpico acumulado también saca 30 / 29 en los extremos', () {
-      final opp = Opponent(
-        OpponentLevel.olympic,
-        MatchStyle.cumulative,
-        random: math.Random(11),
-      );
-      final seen = {for (var i = 0; i < 2000; i++) opp.sampleEndTotal()};
-      expect(seen, {29, 30});
-    });
+      },
+    );
+    test(
+      'el rival olímpico acumulado también saca 30 / 29 en los extremos',
+      () {
+        final opp = Opponent(
+          OpponentLevel.olympic,
+          MatchStyle.cumulative,
+          random: math.Random(11),
+        );
+        final seen = {for (var i = 0; i < 2000; i++) opp.sampleEndTotal()};
+        expect(seen, {29, 30});
+      },
+    );
     test('desempate: X gana a un 10 normal sin distancias', () {
       expect(
-        resolveShootOff(
-          userValue: 10,
-          opponentValue: 10,
-          userIsX: true,
-        ),
+        resolveShootOff(userValue: 10, opponentValue: 10, userIsX: true),
         ShootOffOutcome.user,
       );
     });
@@ -404,7 +416,20 @@ void main() {
         keypadArrows(f, compoundInnerTen: inner).map((a) => a.label).toList();
 
     test('diana completa: X, 10..1, M', () {
-      expect(labels(wa122), ['X', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'M']);
+      expect(labels(wa122), [
+        'X',
+        '10',
+        '9',
+        '8',
+        '7',
+        '6',
+        '5',
+        '4',
+        '3',
+        '2',
+        '1',
+        'M',
+      ]);
     });
     test('reducida de 80 y triple solo ofrecen valores que existen', () {
       expect(labels(wa80Reduced), ['X', '10', '9', '8', '7', '6', '5', 'M']);
@@ -422,8 +447,12 @@ void main() {
         date: DateTime(2026, 12, 11),
         bow: BowType.recurve,
         rounds: const [
-          SessionRound(RoundSpec(face: wa122, distanceM: 70, ends: 1, arrowsPerEnd: 2)),
-          SessionRound(RoundSpec(face: wa80, distanceM: 30, ends: 1, arrowsPerEnd: 2)),
+          SessionRound(
+            RoundSpec(face: wa122, distanceM: 70, ends: 1, arrowsPerEnd: 2),
+          ),
+          SessionRound(
+            RoundSpec(face: wa80, distanceM: 30, ends: 1, arrowsPerEnd: 2),
+          ),
         ],
       );
       s = s
@@ -453,7 +482,9 @@ void main() {
         bow: BowType.recurve,
         indoor: true,
         rounds: const [
-          SessionRound(RoundSpec(face: wa122, distanceM: 70, ends: 1, arrowsPerEnd: 3)),
+          SessionRound(
+            RoundSpec(face: wa122, distanceM: 70, ends: 1, arrowsPerEnd: 3),
+          ),
         ],
       );
       expect(() => validateSession(s), throwsFormatException);
@@ -467,7 +498,9 @@ void main() {
         rounds: const [
           SessionRound(
             RoundSpec(face: wa40, distanceM: 18, ends: 1, arrowsPerEnd: 3),
-            [End([Arrow(10)])],
+            [
+              End([Arrow(10)]),
+            ],
           ),
         ],
       );

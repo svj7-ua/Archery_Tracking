@@ -29,6 +29,10 @@ class PositionEntry extends ConsumerStatefulWidget {
     required this.session,
     required this.round,
     this.maxSide = 300,
+    this.unscored = false,
+    this.arrowNumber,
+    this.requireNumber = false,
+    this.onConfirmed,
   });
 
   final ArcherySession session;
@@ -36,6 +40,15 @@ class PositionEntry extends ConsumerStatefulWidget {
 
   /// Lado máximo de la diana según el alto disponible en pantalla.
   final double maxSide;
+
+  /// Entrenamiento / selección de flechas: solo se registra la posición, sin
+  /// mostrar ni pedir puntuación.
+  final bool unscored;
+
+  /// Número de la flecha que se va a registrar (selección de flechas).
+  final int? arrowNumber;
+  final bool requireNumber;
+  final VoidCallback? onConfirmed;
 
   @override
   ConsumerState<PositionEntry> createState() => _PositionEntryState();
@@ -89,6 +102,7 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
       compoundInnerTen: widget.session.compoundInnerTen,
       arrowRadiusCm: shaftRadiusCm,
       spot: _currentSpot,
+      n: widget.arrowNumber,
     );
   }
 
@@ -98,7 +112,14 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
     final o = _override;
     if (o == null) return c;
     // Se conserva la posición y se cambia solo el valor.
-    return Arrow(o.value, isX: o.isX, xCm: c.xCm, yCm: c.yCm, spot: c.spot);
+    return Arrow(
+      o.value,
+      isX: o.isX,
+      xCm: c.xCm,
+      yCm: c.yCm,
+      spot: c.spot,
+      n: c.n,
+    );
   }
 
   Offset _toCm(Offset px, Size size, double pxPerCm) => Offset(
@@ -130,6 +151,7 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
       _spot = null;
     });
     await ref.read(activeSessionProvider.notifier).addArrow(a);
+    widget.onConfirmed?.call();
   }
 
   @override
@@ -228,7 +250,9 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
             const SizedBox(height: 6),
             SizedBox(
               height: _resultAreaHeight,
-              child: result == null
+              child: widget.unscored
+                  ? _unscoredResult(result)
+                  : result == null
                   ? const Center(
                       child: Text('Toca la diana donde se clavó la flecha'),
                     )
@@ -295,6 +319,31 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Zona de resultado sin puntuación: solo confirmar el impacto marcado.
+  Widget _unscoredResult(Arrow? result) {
+    final needsNumber = widget.requireNumber && widget.arrowNumber == null;
+    if (result == null) {
+      return Center(
+        child: Text(
+          needsNumber
+              ? 'Elige el número de la flecha'
+              : 'Toca la diana donde se clavó la flecha',
+        ),
+      );
+    }
+    return Center(
+      child: FilledButton.icon(
+        onPressed: needsNumber ? null : _confirm,
+        icon: const Icon(Icons.check),
+        label: Text(
+          widget.arrowNumber == null
+              ? 'Confirmar impacto'
+              : 'Confirmar flecha ${widget.arrowNumber}',
         ),
       ),
     );

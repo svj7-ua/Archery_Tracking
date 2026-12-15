@@ -16,7 +16,28 @@ class Sessions extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Sessions])
+/// Perfiles de arco (última revisión de cada uno; las sesiones guardan su
+/// propia instantánea). El contenido va como JSON, igual que las sesiones.
+@DataClassName('BowRow')
+class BowProfiles extends Table {
+  TextColumn get id => text()();
+  TextColumn get json => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Perfiles de flechas (ver [BowProfiles]).
+@DataClassName('ArrowRow')
+class ArrowProfiles extends Table {
+  TextColumn get id => text()();
+  TextColumn get json => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Sessions, BowProfiles, ArrowProfiles])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -24,5 +45,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.open() : super(driftDatabase(name: 'archery_tracking'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      // v1 -> v2: perfiles de equipo. La tabla de sesiones no cambia.
+      if (from < 2) {
+        await m.createTable(bowProfiles);
+        await m.createTable(arrowProfiles);
+      }
+    },
+  );
 }

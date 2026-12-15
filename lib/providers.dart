@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/database.dart';
 import 'data/session_repository.dart';
+import 'domain/analysis/samples.dart';
+import 'domain/equipment.dart';
 import 'domain/scoring.dart';
 import 'domain/session_models.dart';
 
@@ -98,3 +100,25 @@ final activeSessionProvider =
     NotifierProvider<ActiveSessionNotifier, ArcherySession?>(
       ActiveSessionNotifier.new,
     );
+
+/// Perfiles de arco y de flechas guardados (orden alfabético).
+final bowProfilesProvider = StreamProvider.autoDispose<List<BowProfile>>(
+  (ref) => ref.watch(repositoryProvider).watchBows(),
+);
+
+final arrowProfilesProvider = StreamProvider.autoDispose<List<ArrowProfile>>(
+  (ref) => ref.watch(repositoryProvider).watchArrows(),
+);
+
+/// Filtros activos de la pantalla de estadísticas (se conservan al navegar).
+class StatsFilterNotifier extends Notifier<StatsFilter> {
+  @override
+  StatsFilter build() => StatsFilter.none;
+
+  void set(StatsFilter f) => state = f;
+  void reset() => state = StatsFilter.none;
+}
+
+final statsFilterProvider = NotifierProvider<StatsFilterNotifier, StatsFilter>(
+  StatsFilterNotifier.new,
+);

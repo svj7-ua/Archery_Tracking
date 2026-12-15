@@ -24,12 +24,17 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('Archery Tracking'),
         actions: [
           IconButton(
+            tooltip: 'Equipo',
+            icon: const Icon(Icons.tune),
+            onPressed: () => context.go('/equipment'),
+          ),
+          IconButton(
             tooltip: 'Entrenar eliminatoria',
             icon: const Icon(Icons.emoji_events_outlined),
             onPressed: () => context.go('/elimination'),
           ),
           IconButton(
-            tooltip: 'Progreso',
+            tooltip: 'Estadísticas',
             icon: const Icon(Icons.show_chart),
             onPressed: () => context.go('/progress'),
           ),
@@ -249,17 +254,23 @@ class _SessionTile extends ConsumerWidget {
         .toSet()
         .join(' / ');
     return ListTile(
-      leading: Icon(resume ? Icons.play_circle_outline : Icons.sports_score),
+      leading: Icon(
+        resume
+            ? Icons.play_circle_outline
+            : (s.mode.scored ? Icons.sports_score : Icons.adjust),
+      ),
       title: Text(s.name ?? '${s.bow.label} · $dist'),
       subtitle: Text(
-        '${_fmtDate(s.date)} · ${s.bow.label} · $dist'
+        '${_fmtDate(s.date)} · ${s.mode.label} · ${s.bow.label} · $dist'
+        '${s.bowProfile == null ? '' : ' · ${s.bowProfile!.name}'}'
+        '${s.arrowProfile == null ? '' : ' · ${s.arrowProfile!.name}'}'
         '${resume ? ' · ${s.arrowCount}/${s.plannedArrows} flechas' : ''}',
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${s.total}/${s.maxScore}',
+            s.mode.scored ? '${s.total}/${s.maxScore}' : '${s.arrowCount} imp.',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           IconButton(

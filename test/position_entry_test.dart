@@ -12,7 +12,9 @@ import 'package:material_ui/material_ui.dart';
 
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 3; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
     await tester.pump(const Duration(milliseconds: 350));
   }
 }
@@ -64,7 +66,9 @@ void main() {
       await tester.tap(find.text('Confirmar'));
       await settle(tester);
 
-      final saved = await tester.runAsync(() => SessionRepository(db).byId('pos1'));
+      final saved = await tester.runAsync(
+        () => SessionRepository(db).byId('pos1'),
+      );
       final arrow = saved!.arrows.single;
       expect(arrow.isX, true);
       expect(arrow.hasPosition, true);

@@ -11,6 +11,8 @@ import '../../domain/share_text.dart';
 import '../../domain/stats.dart';
 import '../../providers.dart';
 import '../../ui/arrow_colors.dart';
+import '../../ui/profile_chips.dart';
+import 'unscored_detail.dart';
 import '../../widgets/target_painter.dart';
 
 /// Detalle de una sesión: totales, histograma, mapa de impactos con la
@@ -48,6 +50,7 @@ class _Detail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = session;
+    if (!s.mode.scored) return UnscoredDetail(session: s);
     final st = computeStats(s.arrows);
     return Scaffold(
       appBar: AppBar(
@@ -82,6 +85,10 @@ class _Detail extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (s.bowProfile != null || s.arrowProfile != null) ...[
+            ProfileChips(session: s),
+            const SizedBox(height: 12),
+          ],
           _Summary(session: s, stats: st),
           const SizedBox(height: 16),
           Text('Distribución', style: Theme.of(context).textTheme.titleMedium),

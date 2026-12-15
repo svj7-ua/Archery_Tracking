@@ -20,6 +20,21 @@ void validateSession(ArcherySession s) {
   if (s.rounds.isEmpty || s.rounds.length > maxRounds) {
     throw const FormatException('Número de tandas no válido');
   }
+  if (s.mode == ShootingMode.arrowSelection && s.arrowProfile == null) {
+    throw const FormatException('Selección de flechas sin perfil de flechas');
+  }
+  if ((s.bowProfile?.name.length ?? 0) > maxNameLength ||
+      (s.arrowProfile?.name.length ?? 0) > maxNameLength) {
+    throw const FormatException('Nombre de perfil demasiado largo');
+  }
+  final ap = s.arrowProfile;
+  if (ap != null && (ap.count < 1 || ap.count > 99)) {
+    throw const FormatException("Número de flechas del perfil no válido");
+  }
+  if (ap != null && ap.extra.length > 20) {
+    throw const FormatException("Perfil con demasiados parámetros");
+  }
+  final maxN = ap?.count ?? 0;
   // Mismas reglas que la pantalla de configuración: «sala» solo con
   // distancias de recinto cubierto.
   if (s.indoor && s.rounds.any((r) => r.spec.distanceM > 25)) {
@@ -50,6 +65,13 @@ void validateSession(ArcherySession s) {
       }
       for (final a in arrows) {
         _validateArrow(a, spec.face.minValue, spec.face.spots);
+        final n = a.n;
+        if (n != null && (n < 1 || n > maxN)) {
+          throw const FormatException('Número de flecha no válido');
+        }
+        if (s.mode == ShootingMode.arrowSelection && n == null) {
+          throw const FormatException('Flecha sin número');
+        }
         // Con el 10 interior no existe un 10 que no sea X.
         if (s.compoundInnerTen && a.value == 10 && !a.isX) {
           throw const FormatException(

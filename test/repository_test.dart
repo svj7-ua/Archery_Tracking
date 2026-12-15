@@ -50,15 +50,18 @@ void main() {
     expect((await repo.all()).length, 1);
   });
 
-  test('la sesión completada se marca y se ordena por fecha descendente', () async {
-    await repo.save(make('viejo', date: DateTime(2026, 1, 1), arrows: 6));
-    await repo.save(make('nuevo', date: DateTime(2026, 6, 1)));
-    final all = await repo.all();
-    expect(all.map((s) => s.id), ['nuevo', 'viejo']);
-    final rows = await db.select(db.sessions).get();
-    expect(rows.firstWhere((r) => r.id == 'viejo').completed, true);
-    expect(rows.firstWhere((r) => r.id == 'nuevo').completed, false);
-  });
+  test(
+    'la sesión completada se marca y se ordena por fecha descendente',
+    () async {
+      await repo.save(make('viejo', date: DateTime(2026, 1, 1), arrows: 6));
+      await repo.save(make('nuevo', date: DateTime(2026, 6, 1)));
+      final all = await repo.all();
+      expect(all.map((s) => s.id), ['nuevo', 'viejo']);
+      final rows = await db.select(db.sessions).get();
+      expect(rows.firstWhere((r) => r.id == 'viejo').completed, true);
+      expect(rows.firstWhere((r) => r.id == 'nuevo').completed, false);
+    },
+  );
 
   test('borrar elimina la sesión', () async {
     await repo.save(make('a'));
@@ -68,14 +71,16 @@ void main() {
 
   test('una fila corrupta se omite sin impedir cargar las demás', () async {
     await repo.save(make('ok', arrows: 1));
-    await db.into(db.sessions).insert(
-      SessionsCompanion.insert(
-        id: 'roto',
-        date: DateTime(2026, 12, 12),
-        json: '{"id":"roto"}',
-        completed: const Value(false),
-      ),
-    );
+    await db
+        .into(db.sessions)
+        .insert(
+          SessionsCompanion.insert(
+            id: 'roto',
+            date: DateTime(2026, 12, 12),
+            json: '{"id":"roto"}',
+            completed: const Value(false),
+          ),
+        );
     final all = await repo.all();
     expect(all.map((s) => s.id), ['ok']);
   });
@@ -130,7 +135,11 @@ void main() {
     // Una copia con más flechas sí actualiza.
     final newer = make('a', arrows: 6).toJson();
     final r2 = await repo.importJson(
-      jsonEncode({'format': 'archery_tracking_backup', 'version': 1, 'sessions': [newer]}),
+      jsonEncode({
+        'format': 'archery_tracking_backup',
+        'version': 1,
+        'sessions': [newer],
+      }),
     );
     expect(r2.updated, 1);
     expect((await repo.byId('a'))!.arrowCount, 6);

@@ -1,5 +1,20 @@
+import 'equipment.dart';
 import 'scoring.dart';
 import 'target_faces.dart';
+
+/// Modo de tiro. Competición puntúa; Entrenamiento solo registra impactos
+/// (sin puntuación ni mezcla con las estadísticas de puntos); Selección de
+/// flechas registra qué flecha numerada hace cada impacto.
+enum ShootingMode {
+  competition('Competición'),
+  training('Entrenamiento'),
+  arrowSelection('Selección de flechas');
+
+  const ShootingMode(this.label);
+  final String label;
+
+  bool get scored => this == competition;
+}
 
 /// Configuración de una tanda: diana, distancia, nº de tiradas y flechas por
 /// tirada.
@@ -116,6 +131,9 @@ class ArcherySession {
     required this.rounds,
     this.name,
     this.indoor = false,
+    this.mode = ShootingMode.competition,
+    this.bowProfile,
+    this.arrowProfile,
   });
 
   final String id;
@@ -125,6 +143,12 @@ class ArcherySession {
 
   /// Sala (18/25 m). Con compuesto activa la regla del 10 interior.
   final bool indoor;
+
+  final ShootingMode mode;
+
+  /// Instantánea del perfil de arco / flechas usado (null = sin perfil).
+  final BowProfile? bowProfile;
+  final ArrowProfile? arrowProfile;
   final List<SessionRound> rounds;
 
   bool get compoundInnerTen => indoor && bow == BowType.compound;
@@ -151,6 +175,9 @@ class ArcherySession {
     rounds: r,
     name: name,
     indoor: indoor,
+    mode: mode,
+    bowProfile: bowProfile,
+    arrowProfile: arrowProfile,
   );
 
   ArcherySession withArrow(Arrow a) {
@@ -173,24 +200,52 @@ class ArcherySession {
   }
 
   Map<String, dynamic> toJson() => {
-    'schema': 1,
+    'schema': 2,
     'id': id,
     'date': date.toIso8601String(),
     'bow': bow.name,
     if (name != null) 'name': name,
     'indoor': indoor,
+    if (mode != ShootingMode.competition) 'mode': mode.name,
+    if (bowProfile != null) 'bowProfile': bowProfile!.toJson(),
+    if (arrowProfile != null) 'arrowProfile': arrowProfile!.toJson(),
     'rounds': [for (final r in rounds) r.toJson()],
   };
 
-  factory ArcherySession.fromJson(Map<String, dynamic> j) => ArcherySession(
+  factory ArcherySession.fromJson(Map<String, dynamic> j) {
+    final schema = j['schema'];
+    if (schema is int && schema > 2) {
+      throw const FormatException('Sesión de una versión más nueva');
+    }
+    return ArcherySession._fromJson(j);
+  }
+
+  factory ArcherySession._fromJson(Map<String, dynamic> j) => ArcherySession(
     id: j['id'] as String,
     date: DateTime.parse(j['date'] as String),
     bow: BowType.values.byName(j['bow'] as String),
     name: j['name'] as String?,
     indoor: j['indoor'] == true,
+    mode: _modeFrom(j['mode']),
+    bowProfile: j['bowProfile'] == null
+        ? null
+        : BowProfile.fromJson(j['bowProfile'] as Map<String, dynamic>),
+    arrowProfile: j['arrowProfile'] == null
+        ? null
+        : ArrowProfile.fromJson(j['arrowProfile'] as Map<String, dynamic>),
     rounds: [
       for (final r in j['rounds'] as List)
         SessionRound.fromJson(r as Map<String, dynamic>),
     ],
   );
+}
+
+/// Ausente = Competición (sesiones antiguas); un modo desconocido se rechaza
+/// para no mezclar impactos sin puntuar con las puntuaciones.
+ShootingMode _modeFrom(Object? raw) {
+  if (raw == null) return ShootingMode.competition;
+  for (final m in ShootingMode.values) {
+    if (m.name == raw) return m;
+  }
+  throw FormatException('Modo de tiro desconocido: $raw');
 }

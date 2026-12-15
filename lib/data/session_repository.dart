@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../domain/equipment.dart';
 import '../domain/session_models.dart';
 import '../domain/session_validation.dart';
 import 'database.dart';
@@ -35,7 +36,7 @@ class SessionRepository {
   final AppDatabase _db;
 
   static const backupFormat = 'archery_tracking_backup';
-  static const backupVersion = 1;
+  static const backupVersion = 2;
   static const maxImportChars = 5000000;
   static const maxImportSessions = 5000;
 
@@ -84,6 +85,68 @@ class SessionRepository {
     }
   }
 
+  // ── Perfiles de equipo ────────────────────────────────────────────────
+
+  Future<void> saveBow(BowProfile p) => _db
+      .into(_db.bowProfiles)
+      .insertOnConflictUpdate(
+        BowProfilesCompanion.insert(id: p.id, json: jsonEncode(p.toJson())),
+      );
+
+  Future<void> deleteBow(String id) =>
+      (_db.delete(_db.bowProfiles)..where((t) => t.id.equals(id))).go();
+
+  Future<void> saveArrow(ArrowProfile p) => _db
+      .into(_db.arrowProfiles)
+      .insertOnConflictUpdate(
+        ArrowProfilesCompanion.insert(id: p.id, json: jsonEncode(p.toJson())),
+      );
+
+  Future<void> deleteArrow(String id) =>
+      (_db.delete(_db.arrowProfiles)..where((t) => t.id.equals(id))).go();
+
+  Stream<List<BowProfile>> watchBows() => _db
+      .select(_db.bowProfiles)
+      .watch()
+      .map((rows) => _sorted([for (final r in rows) ?_decodeBow(r.json)]));
+
+  Stream<List<ArrowProfile>> watchArrows() => _db
+      .select(_db.arrowProfiles)
+      .watch()
+      .map((rows) => _sorted([for (final r in rows) ?_decodeArrow(r.json)]));
+
+  Future<List<BowProfile>> allBows() async => _sorted([
+    for (final r in await _db.select(_db.bowProfiles).get())
+      ?_decodeBow(r.json),
+  ]);
+
+  Future<List<ArrowProfile>> allArrows() async => _sorted([
+    for (final r in await _db.select(_db.arrowProfiles).get())
+      ?_decodeArrow(r.json),
+  ]);
+
+  List<T> _sorted<T>(List<T> l) {
+    String name(T p) => p is BowProfile ? p.name : (p as ArrowProfile).name;
+    return l
+      ..sort((a, b) => name(a).toLowerCase().compareTo(name(b).toLowerCase()));
+  }
+
+  BowProfile? _decodeBow(String raw) {
+    try {
+      return BowProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  ArrowProfile? _decodeArrow(String raw) {
+    try {
+      return ArrowProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Copia de seguridad de todas las sesiones en JSON compacto.
   Future<String> exportJson() async {
     final sessions = await all();
@@ -92,6 +155,8 @@ class SessionRepository {
       'version': backupVersion,
       'exportedAt': DateTime.now().toIso8601String(),
       'sessions': [for (final s in sessions) s.toJson()],
+      'bowProfiles': [for (final p in await allBows()) p.toJson()],
+      'arrowProfiles': [for (final p in await allArrows()) p.toJson()],
     });
   }
 
@@ -113,6 +178,7 @@ class SessionRepository {
       throw const FormatException('El texto no es un JSON válido');
     }
     final List items;
+    List bowItems = const [], arrowItems = const [];
     if (data is Map<String, dynamic> && data['sessions'] is List) {
       if (data['format'] != backupFormat) {
         throw const FormatException('No es una copia de Archery Tracking');
@@ -124,6 +190,10 @@ class SessionRepository {
         );
       }
       items = data['sessions'] as List;
+      if (data['bowProfiles'] is List) bowItems = data['bowProfiles'] as List;
+      if (data['arrowProfiles'] is List) {
+        arrowItems = data['arrowProfiles'] as List;
+      }
     } else if (data is Map<String, dynamic> && data.containsKey('rounds')) {
       items = [data];
     } else {
@@ -135,6 +205,28 @@ class SessionRepository {
 
     var imported = 0, updated = 0, kept = 0, skipped = 0;
     await _db.transaction(() async {
+      // Perfiles: se conserva la revisión más reciente de cada uno.
+      final bows = {for (final b in await allBows()) b.id: b};
+      for (final item in bowItems.take(maxImportSessions)) {
+        try {
+          final p = BowProfile.fromJson(item as Map<String, dynamic>);
+          if ((bows[p.id]?.rev ?? 0) < p.rev && p.name.length <= 100) {
+            await saveBow(p);
+          }
+        } catch (_) {}
+      }
+      final arrows = {for (final a in await allArrows()) a.id: a};
+      for (final item in arrowItems.take(maxImportSessions)) {
+        try {
+          final p = ArrowProfile.fromJson(item as Map<String, dynamic>);
+          if ((arrows[p.id]?.rev ?? 0) < p.rev &&
+              p.name.length <= 100 &&
+              p.count >= 1 &&
+              p.count <= 99) {
+            await saveArrow(p);
+          }
+        } catch (_) {}
+      }
       for (final item in items) {
         final ArcherySession incoming;
         try {
