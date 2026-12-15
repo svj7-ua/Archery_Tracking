@@ -1,6 +1,7 @@
 import 'package:archery_tracking/app.dart';
 import 'package:archery_tracking/data/database.dart';
 import 'package:archery_tracking/providers.dart';
+import 'package:archery_tracking/settings/preferences.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +31,12 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [databaseProvider.overrideWithValue(db)],
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            initialPreferencesProvider.overrideWithValue(
+              const AppPreferences(language: 'es'),
+            ),
+          ],
           child: const ArcheryApp(),
         ),
       );

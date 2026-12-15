@@ -8,7 +8,10 @@ import '../../domain/scoring.dart';
 import '../../domain/session_models.dart';
 import '../../domain/target_faces.dart';
 import '../../providers.dart';
+import '../../l10n/l10n.dart';
+import '../../ui/app_icons.dart';
 import '../../ui/arrow_colors.dart';
+import '../../ui/theme/tokens.dart';
 import '../../widgets/target_painter.dart';
 
 /// Radio del asta (cm): una flecha cuyo borde toca la línea vale el valor
@@ -172,7 +175,7 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        padding: const EdgeInsets.fromLTRB(Gap.sm, Gap.xs, Gap.sm, Gap.sm),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -183,7 +186,10 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
                   showSelectedIcon: false,
                   segments: [
                     for (var i = 0; i < face.spots; i++)
-                      ButtonSegment(value: i, label: Text('Spot ${i + 1}')),
+                      ButtonSegment(
+                        value: i,
+                        label: Text(context.l10n.targetSpot(i + 1)),
+                      ),
                   ],
                   selected: {spot},
                   onSelectionChanged: (s) => setState(() {
@@ -202,8 +208,7 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
                 final size = Size(side, side);
                 final pxPerCm = (side / 2) / (face.scoringRadiusCm * 1.1);
                 return Semantics(
-                  label:
-                      'Diana de ${face.name}. Toca donde se clavó la flecha.',
+                  label: context.l10n.targetSemantics(context.l10n.face(face)),
                   child: SizedBox(
                     width: side,
                     height: side,
@@ -227,13 +232,14 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
                             onTapUp: (_) => _release(),
                             onTapCancel: _release,
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(Radii.sm),
                               child: CustomPaint(
                                 painter: TargetPainter(
                                   face: face,
                                   pxPerCm: pxPerCm,
                                   arrows: placed,
                                   markerCm: _pointCm,
+                                  palette: context.appColors,
                                 ),
                               ),
                             ),
@@ -253,9 +259,7 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
               child: widget.unscored
                   ? _unscoredResult(result)
                   : result == null
-                  ? const Center(
-                      child: Text('Toca la diana donde se clavó la flecha'),
-                    )
+                  ? Center(child: Text(context.l10n.entryTapPrompt))
                   : Column(
                       children: [
                         Row(
@@ -265,8 +269,10 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
                             Expanded(
                               child: Text(
                                 _override == null
-                                    ? 'Calculado'
-                                    : 'Corregido (era ${computed!.label})',
+                                    ? context.l10n.entryComputed
+                                    : context.l10n.entryCorrected(
+                                        computed!.label,
+                                      ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -274,8 +280,8 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
                             const SizedBox(width: 8),
                             FilledButton.icon(
                               onPressed: _confirm,
-                              icon: const Icon(Icons.check),
-                              label: const Text('Confirmar'),
+                              icon: const Icon(AppIcons.check),
+                              label: Text(context.l10n.entryConfirm),
                             ),
                           ],
                         ),
@@ -292,10 +298,12 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
                                   ),
                                   child: Semantics(
                                     label: k.isMiss
-                                        ? 'Fallo'
+                                        ? context.l10n.keypadMiss
                                         : (k.isX
                                               ? (widget.session.compoundInnerTen
-                                                    ? '10 interior'
+                                                    ? context
+                                                          .l10n
+                                                          .keypadInnerTen
                                                     : 'X')
                                               : '${k.value}'),
                                     excludeSemantics: true,
@@ -331,19 +339,19 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
       return Center(
         child: Text(
           needsNumber
-              ? 'Elige el número de la flecha'
-              : 'Toca la diana donde se clavó la flecha',
+              ? context.l10n.entryPickArrowNumber
+              : context.l10n.entryTapPrompt,
         ),
       );
     }
     return Center(
       child: FilledButton.icon(
         onPressed: needsNumber ? null : _confirm,
-        icon: const Icon(Icons.check),
+        icon: const Icon(AppIcons.check),
         label: Text(
           widget.arrowNumber == null
-              ? 'Confirmar impacto'
-              : 'Confirmar flecha ${widget.arrowNumber}',
+              ? context.l10n.entryConfirmImpact
+              : context.l10n.entryConfirmArrow(widget.arrowNumber!),
         ),
       ),
     );
@@ -370,8 +378,13 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
         child: Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.black87, width: 2),
-            boxShadow: const [BoxShadow(blurRadius: 8, color: Colors.black38)],
+            border: Border.all(color: context.colors.onSurface, width: 2),
+            boxShadow: [
+              BoxShadow(
+                blurRadius: 8,
+                color: context.colors.shadow.withValues(alpha: 0.38),
+              ),
+            ],
           ),
           child: ClipOval(
             child: CustomPaint(
@@ -381,6 +394,7 @@ class _PositionEntryState extends ConsumerState<PositionEntry> {
                 viewCenterCm: _pointCm!,
                 arrows: placed,
                 crosshair: true,
+                palette: context.appColors,
               ),
             ),
           ),
@@ -404,7 +418,7 @@ class _ValueBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: c,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.black26),
+        border: Border.all(color: context.appColors.chipBorder),
       ),
       child: Text(
         arrow.label,

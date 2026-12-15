@@ -13,9 +13,12 @@ import 'package:archery_tracking/domain/scoring.dart';
 import 'package:archery_tracking/domain/session_models.dart';
 import 'package:archery_tracking/domain/session_validation.dart';
 import 'package:archery_tracking/domain/target_faces.dart';
+import 'package:archery_tracking/features/equipment/arrow_ranking_view.dart';
+import 'package:archery_tracking/l10n/l10n.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
 
 /// Normal estándar (Box–Muller) con semilla.
 double gauss(math.Random r) =>
@@ -570,7 +573,7 @@ void main() {
       final eight = rk.entries.firstWhere((e) => e.number == 8);
       expect(eight.eligible, isFalse);
       expect(eight.rank, isNull);
-      expect(rk.warning, isNull);
+      expect(rk.warningCode, isNull);
     });
 
     test('la contracción evita premiar una muestra pequeña con suerte', () {
@@ -606,15 +609,37 @@ void main() {
     test('avisa de datos insuficientes y de provisionalidad', () {
       final few = build({1: (1.0, 9), 2: (1.0, 9)});
       expect(
-        rankArrows(samplesOf(few), profile.key).warning,
-        contains('insuficientes'),
+        rankArrows(samplesOf(few), profile.key).warningCode,
+        RankingWarning.insufficientData,
       );
       final oneDay = build({for (var k = 1; k <= 7; k++) k: (1.0 + k * 0.1, 7)})
           .take(1)
           .toList();
       final rk = rankArrows(samplesOf(oneDay), profile.key);
-      expect(rk.warning, contains('provisional'));
-      expect(rankArrows(const [], profile.key).warning, contains('Aún no hay'));
+      expect(rk.warningCode, RankingWarning.provisional);
+      expect(
+        rankArrows(const [], profile.key).warningCode,
+        RankingWarning.noImpacts,
+      );
+    });
+
+    test('el aviso del Top 6 pone cada número en su sitio (EN y ES)', () {
+      final four = build({for (var k = 1; k <= 4; k++) k: (1.0, 9)});
+      final rk = rankArrows(samplesOf(four), profile.key);
+      expect(rk.warningCode, RankingWarning.insufficientTop6);
+      final en = rankingWarningText(
+        lookupAppLocalizations(const Locale('en')),
+        rk,
+      );
+      expect(en, contains('only 4 arrows have $rankMinShots or more impacts'));
+      final es = rankingWarningText(
+        lookupAppLocalizations(const Locale('es')),
+        rk,
+      );
+      expect(
+        es,
+        contains('solo 4 flechas tienen $rankMinShots o más impactos'),
+      );
     });
 
     test('ignora sesiones de otro perfil o de otro modo', () {

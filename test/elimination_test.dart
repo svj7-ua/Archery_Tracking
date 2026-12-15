@@ -1,5 +1,8 @@
 import 'package:archery_tracking/features/elimination/elimination_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_app.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 Future<void> pickMiss(WidgetTester tester, int times) async {
@@ -18,7 +21,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: EliminationScreen()));
+    await tester.pumpWidget(testApp(const EliminationScreen()));
 
     expect(find.textContaining('Puntuación del rival'), findsOneWidget);
     await tester.tap(find.text('Olímpico'));
@@ -43,7 +46,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: EliminationScreen()));
+    await tester.pumpWidget(testApp(const EliminationScreen()));
 
     await tester.tap(find.text('Acumulada'));
     await tester.pump();
@@ -64,7 +67,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: EliminationScreen()));
+    await tester.pumpWidget(testApp(const EliminationScreen()));
     await tester.tap(find.text('Empezar'));
     await tester.pumpAndSettle();
 

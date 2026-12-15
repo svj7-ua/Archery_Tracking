@@ -10,6 +10,11 @@ import '../../domain/round_templates.dart';
 import '../../domain/session_models.dart';
 import '../../domain/target_faces.dart';
 import '../../providers.dart';
+import '../equipment/equipment_screen.dart';
+import '../../l10n/l10n.dart';
+import '../../ui/app_icons.dart';
+import '../../ui/equipment_text.dart';
+import '../../ui/theme/tokens.dart';
 
 String newSessionId() =>
     '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
@@ -59,25 +64,26 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   /// «Sala» solo tiene sentido con distancias de recinto cubierto (≤ 25 m):
   /// con compuesto activa la regla del 10 interior, que al aire libre
   /// puntuaría mal.
-  String? get _indoorProblem {
+  String? _indoorProblem(AppLocalizations l) {
     if (_indoor && _rounds.any((r) => r.distanceM > 25)) {
-      return 'Sala solo es válida con distancias de 25 m o menos.';
+      return l.setupErrIndoorTooFar;
     }
     if (!_indoor &&
         _bow == BowType.compound &&
         _rounds.every((r) => r.distanceM <= 25) &&
         _rounds.any((r) => r.face.spots > 1)) {
-      return 'Con diana triple en compuesto activa «Sala» (10 interior).';
+      return l.setupErrCompoundTriple;
     }
     return null;
   }
 
   Future<void> _start() async {
     if (_starting) return;
+    final l = context.l10n;
     final problem =
-        _indoorProblem ??
+        _indoorProblem(l) ??
         (_mode == ShootingMode.arrowSelection && _arrowId == null
-            ? "Elige el perfil de flechas que vas a numerar."
+            ? l.setupErrPickArrows
             : null);
     if (problem != null) {
       ScaffoldMessenger.of(context)
@@ -89,7 +95,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       final bow = _find(ref.read(bowProfilesProvider).value, _bowId);
       final arrow = _find(ref.read(arrowProfilesProvider).value, _arrowId);
       if (_mode == ShootingMode.arrowSelection && arrow == null) {
-        throw "Elige un perfil de flechas válido";
+        throw StateError('arrow profile missing');
       }
       final session = ArcherySession(
         id: newSessionId(),
@@ -106,9 +112,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       if (mounted) context.go(sessionPath(session.id));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo crear la sesión: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.setupErrCreateFailed)));
       }
     } finally {
       if (mounted) setState(() => _starting = false);
@@ -117,6 +122,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final totalArrows = _rounds.fold(0, (s, r) => s + r.totalArrows);
     final bows = ref.watch(bowProfilesProvider).value ?? const <BowProfile>[];
     final arrows =
@@ -124,50 +130,53 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _mode.scored ? "Nuevo tiro conteado" : "Nuevo tiro: ${_mode.label}",
+          _mode.scored ? l.setupTitleScored : l.setupTitleMode(l.mode(_mode)),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Gap.lg),
         children: [
           DropdownButtonFormField<RoundTemplate?>(
             initialValue: _template,
-            decoration: const InputDecoration(
-              labelText: 'Plantilla rápida',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l.setupTemplateLabel,
+              border: const OutlineInputBorder(),
             ),
             items: [
-              const DropdownMenuItem(value: null, child: Text('Personalizada')),
+              DropdownMenuItem(value: null, child: Text(l.setupTemplateCustom)),
               for (final t in roundTemplates)
-                DropdownMenuItem(value: t, child: Text(t.name)),
+                DropdownMenuItem(value: t, child: Text(l.template(t))),
             ],
             onChanged: _applyTemplate,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Gap.lg),
           TextField(
             controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'Nombre (opcional)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l.setupNameLabel,
+              border: const OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 16),
-          const Text('Modo'),
-          const SizedBox(height: 8),
+          const SizedBox(height: Gap.lg),
+          Text(l.setupModeLabel),
+          const SizedBox(height: Gap.sm),
           SegmentedButton<ShootingMode>(
             showSelectedIcon: false,
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: ShootingMode.competition,
-                label: Text('Competición'),
+                icon: Icon(AppIcons.mode(ShootingMode.competition)),
+                label: Text(l.setupModeShortCompetition),
               ),
               ButtonSegment(
                 value: ShootingMode.training,
-                label: Text('Entreno'),
+                icon: Icon(AppIcons.mode(ShootingMode.training)),
+                label: Text(l.setupModeShortTraining),
               ),
               ButtonSegment(
                 value: ShootingMode.arrowSelection,
-                label: Text('Flechas'),
+                icon: Icon(AppIcons.mode(ShootingMode.arrowSelection)),
+                label: Text(l.setupModeShortArrowSelection),
               ),
             ],
             selected: {_mode},
@@ -190,55 +199,50 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(switch (_mode) {
-              ShootingMode.competition =>
-                'Con puntuación. Cuenta para tus resultados.',
-              ShootingMode.training =>
-                'Solo se registra dónde impacta cada flecha; se analiza la '
-                    'agrupación sin puntuar.',
-              ShootingMode.arrowSelection =>
-                'Sin puntuar: registra el número de cada flecha y su impacto '
-                    'para elegir tus mejores flechas.',
+              ShootingMode.competition => l.setupModeHintCompetition,
+              ShootingMode.training => l.setupModeHintTraining,
+              ShootingMode.arrowSelection => l.setupModeHintArrowSelection,
             }, style: Theme.of(context).textTheme.bodySmall),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Gap.lg),
           DropdownButtonFormField<String?>(
             initialValue: bows.any((b) => b.id == _bowId) ? _bowId : null,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Perfil de arco (opcional)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l.setupBowProfileOptional,
+              border: const OutlineInputBorder(),
             ),
             items: [
-              const DropdownMenuItem(value: null, child: Text('Sin perfil')),
+              DropdownMenuItem(value: null, child: Text(l.setupNoProfile)),
               for (final b in bows)
                 DropdownMenuItem(
                   value: b.id,
                   child: Text(
-                    b.summary.isEmpty ? b.name : '${b.name} · ${b.summary}',
+                    context.bowLabel(b),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
             ],
             onChanged: (v) => setState(() => _bowId = v),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Gap.lg),
           DropdownButtonFormField<String?>(
             initialValue: arrows.any((a) => a.id == _arrowId) ? _arrowId : null,
             isExpanded: true,
             decoration: InputDecoration(
               labelText: _mode == ShootingMode.arrowSelection
-                  ? 'Perfil de flechas (obligatorio)'
-                  : 'Perfil de flechas (opcional)',
+                  ? l.setupArrowProfileRequired
+                  : l.setupArrowProfileOptional,
               border: const OutlineInputBorder(),
             ),
             items: [
               if (_mode != ShootingMode.arrowSelection)
-                const DropdownMenuItem(value: null, child: Text('Sin perfil')),
+                DropdownMenuItem(value: null, child: Text(l.setupNoProfile)),
               for (final a in arrows)
                 DropdownMenuItem(
                   value: a.id,
                   child: Text(
-                    '${a.name} · ${a.summary}',
+                    context.arrowLabel(a),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -249,17 +253,23 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                onPressed: () => context.go('/equipment'),
-                child: const Text('Crear perfiles de equipo'),
+                // Encima del formulario: al volver se conserva lo rellenado y los
+                // perfiles nuevos aparecen en los desplegables.
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const EquipmentScreen(),
+                  ),
+                ),
+                child: Text(l.setupCreateProfiles),
               ),
             ),
-          const SizedBox(height: 16),
-          const Text('Tipo de arco'),
-          const SizedBox(height: 8),
+          const SizedBox(height: Gap.lg),
+          Text(l.setupBowTypeLabel),
+          const SizedBox(height: Gap.sm),
           SegmentedButton<BowType>(
             segments: [
               for (final b in BowType.values)
-                ButtonSegment(value: b, label: Text(b.label)),
+                ButtonSegment(value: b, label: Text(l.bowType(b))),
             ],
             selected: {_bow},
             onSelectionChanged: (s) => setState(() {
@@ -272,11 +282,11 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Sala'),
+            title: Text(l.setupIndoorTitle),
             subtitle: Text(
               _bow == BowType.compound
-                  ? 'Compuesto en sala: solo puntúa 10 el 10 interior (X)'
-                  : 'Tiro en recinto cubierto (18 / 25 m)',
+                  ? l.setupIndoorHintCompound
+                  : l.setupIndoorHintDefault,
             ),
             value: _indoor,
             onChanged: (v) => setState(() => _indoor = v),
@@ -286,7 +296,10 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Tandas (${_rounds.length}) · $totalArrows flechas',
+                  l.setupRoundsSummary(
+                    _rounds.length,
+                    l.commonArrows(totalArrows),
+                  ),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -297,8 +310,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                         _rounds = [..._rounds, _rounds.last];
                         _template = null;
                       }),
-                icon: const Icon(Icons.add),
-                label: const Text('Añadir tanda'),
+                icon: const Icon(AppIcons.add),
+                label: Text(l.setupAddRound),
               ),
             ],
           ),
@@ -313,11 +326,11 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 _template = null;
               }),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Gap.lg),
           FilledButton.icon(
             onPressed: _starting ? null : _start,
             icon: const Icon(Icons.play_arrow),
-            label: const Text('Empezar'),
+            label: Text(l.setupStart),
           ),
         ],
       ),
@@ -354,6 +367,7 @@ class _RoundEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Card(
       margin: const EdgeInsets.only(top: 8),
       child: Padding(
@@ -365,25 +379,25 @@ class _RoundEditor extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Tanda ${index + 1}',
+                    l.setupRoundTitle(index + 1),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
                 if (canRemove)
                   IconButton(
-                    tooltip: 'Quitar tanda',
+                    tooltip: l.setupRemoveRound,
                     onPressed: onRemove,
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(AppIcons.delete),
                   ),
               ],
             ),
             DropdownButtonFormField<TargetFace>(
               initialValue: spec.face,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Diana'),
+              decoration: InputDecoration(labelText: l.setupFaceLabel),
               items: [
                 for (final f in allFaces)
-                  DropdownMenuItem(value: f, child: Text(f.name)),
+                  DropdownMenuItem(value: f, child: Text(l.face(f))),
               ],
               onChanged: (f) {
                 if (f == null) return;
@@ -396,27 +410,27 @@ class _RoundEditor extends StatelessWidget {
             ),
             DropdownButtonFormField<int>(
               initialValue: spec.distanceM,
-              decoration: const InputDecoration(labelText: 'Distancia'),
+              decoration: InputDecoration(labelText: l.setupDistanceLabel),
               items: [
                 for (final d in standardDistances)
                   DropdownMenuItem(
                     value: d,
                     child: Text(
                       spec.face.officialDistances.contains(d)
-                          ? '$d m  (oficial)'
-                          : '$d m',
+                          ? l.setupDistanceOfficial(l.commonMeters('$d'))
+                          : l.commonMeters('$d'),
                     ),
                   ),
               ],
               onChanged: (d) =>
                   d == null ? null : onChanged(_copy(distanceM: d)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Gap.sm),
             Row(
               children: [
                 Expanded(
                   child: _Stepper(
-                    label: 'Tiradas',
+                    label: l.setupEndsLabel,
                     value: spec.ends,
                     min: 1,
                     max: 60,
@@ -426,7 +440,7 @@ class _RoundEditor extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _Stepper(
-                    label: 'Flechas/tirada',
+                    label: l.setupArrowsPerEndLabel,
                     value: spec.arrowsPerEnd,
                     min: 1,
                     max: 12,
@@ -467,6 +481,7 @@ class _Stepper extends StatelessWidget {
           children: [
             IconButton.outlined(
               onPressed: value > min ? () => onChanged(value - 1) : null,
+              tooltip: context.l10n.setupDecrease,
               icon: const Icon(Icons.remove),
             ),
             Expanded(
@@ -478,7 +493,8 @@ class _Stepper extends StatelessWidget {
             ),
             IconButton.outlined(
               onPressed: value < max ? () => onChanged(value + 1) : null,
-              icon: const Icon(Icons.add),
+              tooltip: context.l10n.setupIncrease,
+              icon: const Icon(AppIcons.add),
             ),
           ],
         ),

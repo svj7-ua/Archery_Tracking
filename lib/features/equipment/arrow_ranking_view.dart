@@ -4,23 +4,36 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/analysis/arrow_ranking.dart';
 import '../../domain/analysis/geometry.dart';
+import '../../l10n/l10n.dart';
+import '../../ui/app_icons.dart';
+import '../../ui/format.dart';
+import '../../ui/theme/tokens.dart';
 import '../../widgets/target_painter.dart';
 
-const _palette = <Color>[
-  Color(0xFFD81B60),
-  Color(0xFF00897B),
-  Color(0xFF3949AB),
-  Color(0xFFF4511E),
-  Color(0xFF7CB342),
-  Color(0xFF8E24AA),
-  Color(0xFF00ACC1),
-  Color(0xFF6D4C41),
-];
+/// Color de una flecha numerada. Se dibuja sobre la diana, así que usa la
+/// paleta fija de marcas (independiente del tema y distinta de los anillos).
+/// El número se muestra siempre junto al color (nunca solo color).
+Color arrowColorFor(BuildContext context, int number) =>
+    targetMarkerColors[number % targetMarkerColors.length];
 
-Color arrowColorFor(int number) => _palette[number % _palette.length];
+String _cm(BuildContext context, double mrad, int distanceM) => context.l10n
+    .commonCentimeters(context.fmt.number(mradToCm(mrad, distanceM), 1));
 
-String _cm(double mrad, int distanceM) =>
-    '${mradToCm(mrad, distanceM).toStringAsFixed(1)} cm';
+/// Texto del aviso del ranking en el idioma de [l] (público para los tests).
+String rankingWarningText(AppLocalizations l, ArrowRanking r) {
+  return switch (r.warningCode!) {
+    RankingWarning.noImpacts => l.rankingWarnNoImpacts,
+    RankingWarning.insufficientData => l.rankingWarnInsufficient(
+      rankMinShots,
+      r.eligible.length,
+    ),
+    RankingWarning.insufficientTop6 => l.rankingWarnTop6(
+      rankMinShots,
+      r.eligible.length,
+    ),
+    RankingWarning.provisional => l.rankingWarnProvisional,
+  };
+}
 
 /// Ranking de flechas: Top 6 / Top 3, tabla con la métrica y cuántos datos
 /// hay detrás de cada flecha, y la agrupación individual sobre la diana.
@@ -46,20 +59,23 @@ class _ArrowRankingViewState extends State<ArrowRankingView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final r = widget.ranking;
-    final t = Theme.of(context).textTheme;
-    final warning = r.warning;
-    String nums(List<ArrowRank> l) =>
-        l.isEmpty ? '—' : l.map((e) => e.number).join(' · ');
+    final t = context.text;
+    final cs = context.colors;
+    final hasWarning = r.warningCode != null;
+    String nums(List<ArrowRank> list) => list.isEmpty
+        ? context.l10n.commonDash
+        : list.map((e) => context.fmt.number(e.number)).join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Expanded(child: Text('Ranking de flechas', style: t.titleMedium)),
+            Expanded(child: Text(l.rankingTitle, style: t.titleMedium)),
             IconButton(
-              tooltip: 'Cómo se calcula',
-              icon: const Icon(Icons.info_outline),
+              tooltip: l.rankingHowTooltip,
+              icon: const Icon(AppIcons.info),
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (_) => const _MethodDialog(),
@@ -67,44 +83,48 @@ class _ArrowRankingViewState extends State<ArrowRankingView> {
             ),
           ],
         ),
-        if (warning != null)
+        if (hasWarning)
           Card(
-            color: Theme.of(context).colorScheme.tertiaryContainer,
+            color: cs.tertiaryContainer,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(Gap.md),
               child: Row(
                 children: [
-                  const Icon(Icons.warning_amber),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(warning)),
+                  Icon(AppIcons.warning, color: cs.onTertiaryContainer),
+                  const SizedBox(width: Gap.sm),
+                  Expanded(
+                    child: Text(
+                      rankingWarningText(context.l10n, r),
+                      style: TextStyle(color: cs.onTertiaryContainer),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         if (r.eligible.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: Gap.sm),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(Gap.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Top 6 · clasificación', style: t.labelLarge),
+                  Text(l.rankingTop6, style: t.labelLarge),
                   Text(nums(r.top6), style: t.headlineSmall),
-                  const SizedBox(height: 8),
-                  Text('Top 3 · eliminatorias', style: t.labelLarge),
+                  const SizedBox(height: Gap.sm),
+                  Text(l.rankingTop3, style: t.labelLarge),
                   Text(nums(r.top3), style: t.headlineSmall),
                 ],
               ),
             ),
           ),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: Gap.sm),
         if (r.face != null) _GroupMap(ranking: r, shown: _selected),
-        const SizedBox(height: 8),
+        const SizedBox(height: Gap.sm),
         Text(
-          'Agrupación a ${r.refDistanceM} m, sin la puntería de cada tanda. '
-          'Marca las flechas que quieras ver.',
+          l.rankingGroupHint(l.commonMeters('${r.refDistanceM}')),
           style: t.bodySmall,
         ),
         for (final e in r.entries)
@@ -134,32 +154,38 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final e = entry;
     final status = !e.eligible
-        ? 'Datos insuficientes (${e.shots}/$rankMinShots impactos)'
+        ? l.rankingInsufficient(e.shots, rankMinShots)
         : e.reliable
-        ? 'σ ${_cm(e.shrunkMrad!, distanceM)} · radio medio '
-              '${_cm(e.meanRadiusMrad, distanceM)}'
-        : 'Provisional (1 sesión) · σ ${_cm(e.shrunkMrad!, distanceM)}';
+        ? l.rankingSigmaRadius(
+            _cm(context, e.shrunkMrad!, distanceM),
+            _cm(context, e.meanRadiusMrad, distanceM),
+          )
+        : l.rankingProvisional(_cm(context, e.shrunkMrad!, distanceM));
+    final color = arrowColorFor(context, e.number);
+    final onColor =
+        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
     return ListTile(
       dense: true,
       leading: CircleAvatar(
         radius: 16,
-        backgroundColor: arrowColorFor(e.number),
+        backgroundColor: color,
         child: Text(
           '${e.number}',
-          style: const TextStyle(color: Colors.white, fontSize: 13),
+          style: context.text.labelLarge?.copyWith(color: onColor),
         ),
       ),
       title: Text(
         e.rank == null
-            ? 'Flecha ${e.number}'
-            : '#${e.rank} · Flecha ${e.number}',
+            ? l.rankingArrowName(e.number)
+            : l.rankingArrowRanked(e.rank!, e.number),
       ),
       subtitle: Text(
-        '$status\n${e.shots} impactos · ${e.sessions} '
-        'sesión${e.sessions == 1 ? '' : 'es'}'
-        '${e.eligible ? ' · desvío del conjunto ${_cm(e.offsetMrad, distanceM)}' : ''}',
+        '$status\n${[l.commonImpacts(e.shots), l.commonSessions(e.sessions), if (e.eligible) l.rankingOffset(_cm(context, e.offsetMrad, distanceM))].join(' · ')}',
       ),
       isThreeLine: true,
       trailing: Checkbox(value: checked, onChanged: (_) => onToggle()),
@@ -181,7 +207,7 @@ class _GroupMap extends StatelessWidget {
     for (final e in ranking.entries) {
       if (!shown.contains(e.number)) continue;
       for (final p in e.points) {
-        marks.add(ImpactMark(p.x, p.y, arrowColorFor(e.number)));
+        marks.add(ImpactMark(p.x, p.y, arrowColorFor(context, e.number)));
         maxR = math.max(maxR, math.sqrt(p.x * p.x + p.y * p.y));
       }
     }
@@ -191,12 +217,12 @@ class _GroupMap extends StatelessWidget {
     const size = 300.0;
     return Center(
       child: Semantics(
-        label: 'Agrupación de las flechas seleccionadas sobre la diana',
+        label: context.l10n.rankingGroupMapSemantics,
         child: SizedBox(
           width: size,
           height: size,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(Radii.sm),
             child: CustomPaint(
               painter: TargetPainter(
                 face: face,
@@ -215,32 +241,19 @@ class _MethodDialog extends StatelessWidget {
   const _MethodDialog();
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Cómo se elige'),
-    content: const SingleChildScrollView(
-      child: Text(
-        '• Se usan solo las sesiones de selección de flechas de este perfil '
-        '(misma revisión).\n'
-        '• Cada impacto se pasa a mrad para poder juntar distancias distintas, '
-        'y se resta la puntería de cada tanda: se compara la flecha, no el '
-        'día.\n'
-        '• Para cada flecha se mide su dispersión σ alrededor de su propio '
-        'centro: σ = √(Σd² / (2(n−1))). No importa cuánto se desvíe del '
-        'centro de la diana.\n'
-        '• Con pocos impactos una σ pequeña puede ser suerte, así que se '
-        'acerca a la σ media del perfil (más cuanto menos impactos): una '
-        'flecha con 2 impactos no supera a otra con 10.\n'
-        '• Solo entran en el ranking flechas con $rankMinShots o más impactos. '
-        'Si hay datos de una sola sesión, el resultado es provisional.\n'
-        '• «Desvío del conjunto» indica si una flecha, aun agrupada, impacta '
-        'en otro sitio que el resto.',
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.rankingMethodTitle),
+      content: SingleChildScrollView(
+        child: Text(l.rankingMethodBody(rankMinShots)),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Entendido'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.rankingMethodOk),
+        ),
+      ],
+    );
+  }
 }

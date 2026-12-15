@@ -9,9 +9,14 @@ import '../../domain/scoring.dart';
 import '../../domain/session_models.dart';
 import '../../domain/share_text.dart';
 import '../../domain/stats.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
+import '../../ui/app_icons.dart';
 import '../../ui/arrow_colors.dart';
+import '../../ui/format.dart';
 import '../../ui/profile_chips.dart';
+import '../../ui/theme/tokens.dart';
+import '../../ui/widgets.dart';
 import 'unscored_detail.dart';
 import '../../widgets/target_painter.dart';
 
@@ -26,15 +31,20 @@ class SessionDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(sessionsProvider);
     return sessions.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
+      loading: () => const Scaffold(body: LoadingView()),
+      error: (e, _) => Scaffold(
+        appBar: AppBar(),
+        body: LoadErrorView(onRetry: () => ref.invalidate(sessionsProvider)),
+      ),
       data: (list) {
         final matches = list.where((s) => s.id == sessionId);
         if (matches.isEmpty) {
           return Scaffold(
             appBar: AppBar(),
-            body: const Center(child: Text('Sesión no encontrada')),
+            body: EmptyState(
+              icon: const Icon(AppIcons.error),
+              title: context.l10n.detailNotFound,
+            ),
           );
         }
         return _Detail(session: matches.first);
@@ -49,88 +59,79 @@ class _Detail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final s = session;
     if (!s.mode.scored) return UnscoredDetail(session: s);
     final st = computeStats(s.arrows);
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.go('/')),
-        title: Text(s.name ?? 'Detalle de sesión'),
+        title: Text(s.name ?? l.detailTitle),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'Compartir o copiar',
-            icon: const Icon(Icons.share),
+            tooltip: l.shareMenuTooltip,
+            icon: const Icon(AppIcons.share),
             onSelected: (v) => _act(context, v, s),
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'share_wa',
-                child: Text('Compartir (WhatsApp)'),
-              ),
-              PopupMenuItem(
-                value: 'share_dc',
-                child: Text('Compartir (Discord)'),
-              ),
-              PopupMenuItem(
-                value: 'copy_wa',
-                child: Text('Copiar para WhatsApp'),
-              ),
-              PopupMenuItem(
-                value: 'copy_dc',
-                child: Text('Copiar para Discord'),
-              ),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'share_wa', child: Text(l.shareWhatsapp)),
+              PopupMenuItem(value: 'share_dc', child: Text(l.shareDiscord)),
+              PopupMenuItem(value: 'copy_wa', child: Text(l.shareCopyWhatsapp)),
+              PopupMenuItem(value: 'copy_dc', child: Text(l.shareCopyDiscord)),
             ],
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (s.bowProfile != null || s.arrowProfile != null) ...[
-            ProfileChips(session: s),
-            const SizedBox(height: 12),
-          ],
-          _Summary(session: s, stats: st),
-          const SizedBox(height: 16),
-          Text('Distribución', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          _Histogram(stats: st),
-          for (var i = 0; i < s.rounds.length; i++) ...[
-            const SizedBox(height: 24),
-            _RoundSection(index: i, round: s.rounds[i]),
-          ],
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: Builder(
-                  builder: (ctx) => OutlinedButton.icon(
-                    onPressed: () => _act(ctx, 'share_wa', s),
-                    icon: const Icon(Icons.share),
-                    label: const Text('WhatsApp'),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Builder(
-                  builder: (ctx) => OutlinedButton.icon(
-                    onPressed: () => _act(ctx, 'share_dc', s),
-                    icon: const Icon(Icons.share),
-                    label: const Text('Discord'),
-                  ),
-                ),
-              ),
+      body: ContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.all(Gap.lg),
+          children: [
+            if (s.bowProfile != null || s.arrowProfile != null) ...[
+              ProfileChips(session: s),
+              const SizedBox(height: Gap.md),
             ],
-          ),
-          if (!s.isComplete)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: FilledButton(
-                onPressed: () => context.go(sessionPath(s.id)),
-                child: const Text('Retomar sesión'),
-              ),
+            _Summary(session: s, stats: st),
+            const SizedBox(height: Gap.lg),
+            Text(l.detailDistribution, style: context.text.titleMedium),
+            const SizedBox(height: Gap.sm),
+            _Histogram(stats: st),
+            for (var i = 0; i < s.rounds.length; i++) ...[
+              const SizedBox(height: Gap.xl),
+              _RoundSection(index: i, round: s.rounds[i]),
+            ],
+            const SizedBox(height: Gap.xl),
+            Row(
+              children: [
+                Expanded(
+                  child: Builder(
+                    builder: (ctx) => OutlinedButton.icon(
+                      onPressed: () => _act(ctx, 'share_wa', s),
+                      icon: const Icon(AppIcons.share),
+                      label: const Text('WhatsApp'),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  child: Builder(
+                    builder: (ctx) => OutlinedButton.icon(
+                      onPressed: () => _act(ctx, 'share_dc', s),
+                      icon: const Icon(AppIcons.share),
+                      label: const Text('Discord'),
+                    ),
+                  ),
+                ),
+              ],
             ),
-        ],
+            if (!s.isComplete)
+              Padding(
+                padding: const EdgeInsets.only(top: Gap.sm),
+                child: FilledButton(
+                  onPressed: () => context.go(sessionPath(s.id)),
+                  child: Text(l.detailResume),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -143,46 +144,62 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    final fmt = context.fmt;
+    final cs = context.colors;
     Widget cell(String label, String value) => Expanded(
       child: Column(
         children: [
           Text(
             value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: cs.onPrimaryContainer,
-              fontWeight: FontWeight.bold,
+            style: AppText.numeric(
+              context.text.titleLarge?.copyWith(
+                color: cs.onPrimaryContainer,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
-          Text(label, style: TextStyle(color: cs.onPrimaryContainer)),
+          Text(
+            label,
+            style: context.text.bodyMedium?.copyWith(
+              color: cs.onPrimaryContainer,
+            ),
+          ),
         ],
       ),
     );
     return Card(
       color: cs.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Gap.lg),
         child: Column(
           children: [
             Text(
               '${stats.total} / ${session.maxScore}',
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                color: cs.onPrimaryContainer,
-                fontWeight: FontWeight.bold,
+              style: AppText.numeric(
+                context.text.displaySmall?.copyWith(
+                  color: cs.onPrimaryContainer,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             Text(
-              '${session.bow.label}${session.indoor ? ' · Sala' : ''} · '
-              '${stats.count} flechas',
-              style: TextStyle(color: cs.onPrimaryContainer),
+              [
+                l.bowType(session.bow),
+                if (session.indoor) l.commonIndoor,
+                l.commonArrows(stats.count),
+              ].join(' · '),
+              style: context.text.bodyMedium?.copyWith(
+                color: cs.onPrimaryContainer,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: Gap.md),
             Row(
               children: [
-                cell('Media', stats.average.toStringAsFixed(2)),
-                cell('10+X', '${stats.tenCount}'),
-                cell('X', '${stats.xCount}'),
-                cell('Fallos', '${stats.missCount}'),
+                cell(l.detailAverage, fmt.number(stats.average, 2)),
+                cell('10+X', fmt.number(stats.tenCount)),
+                cell('X', fmt.number(stats.xCount)),
+                cell(l.detailMisses, fmt.number(stats.missCount)),
               ],
             ),
           ],
@@ -198,6 +215,7 @@ class _Histogram extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fmt = context.fmt;
     final max = stats.histogram.values.fold(0, (m, v) => v > m ? v : m);
     return Column(
       children: [
@@ -221,7 +239,9 @@ class _Histogram extends StatelessWidget {
                             height: 16,
                             decoration: BoxDecoration(
                               color: color,
-                              border: Border.all(color: Colors.black26),
+                              border: Border.all(
+                                color: context.appColors.chipBorder,
+                              ),
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
@@ -232,8 +252,9 @@ class _Histogram extends StatelessWidget {
                   SizedBox(
                     width: 32,
                     child: Text(
-                      '${stats.histogram[l]}',
+                      fmt.number(stats.histogram[l]!),
                       textAlign: TextAlign.end,
+                      style: AppText.numeric(context.text.bodyMedium),
                     ),
                   ),
                 ],
@@ -251,6 +272,8 @@ class _RoundSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final fmt = context.fmt;
     final spec = round.spec;
     final st = computeStats(round.arrows);
     final group = computeGroup(round.arrows);
@@ -265,25 +288,37 @@ class _RoundSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Tanda ${index + 1} · ${spec.distanceM} m · ${spec.face.name}',
-          style: Theme.of(context).textTheme.titleMedium,
+          l.detailRoundTitle(
+            index + 1,
+            l.commonMeters('${spec.distanceM}'),
+            l.face(spec.face),
+          ),
+          style: context.text.titleMedium,
         ),
         Text(
-          '${st.total}/${spec.maxScore} · media ${st.average.toStringAsFixed(2)}'
-          '${best != null ? ' · mejor tirada $best' : ''}'
-          '${worst != null ? ' · peor $worst' : ''}',
+          [
+            l.detailRoundSummary(
+              st.total,
+              spec.maxScore,
+              fmt.number(st.average, 2),
+            ),
+            if (best != null) l.detailBestEnd(best),
+            if (worst != null) l.detailWorstEnd(worst),
+          ].join(' · '),
         ),
         if (group != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: Gap.md),
           Center(
             child: ImpactMap(face: spec.face, arrows: round.arrows.toList()),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Gap.sm),
           Text(
-            'Agrupación (${group.n} flechas con posición): '
-            'dispersión media ${group.meanRadiusCm.toStringAsFixed(1)} cm · '
-            'centro a ${group.biasCm.toStringAsFixed(1)} cm del centro de la diana.',
-            style: Theme.of(context).textTheme.bodySmall,
+            l.detailGroupSummary(
+              group.n,
+              fmt.number(group.meanRadiusCm, 1),
+              fmt.number(group.biasCm, 1),
+            ),
+            style: context.text.bodySmall,
           ),
         ],
       ],
@@ -294,15 +329,16 @@ class _RoundSection extends StatelessWidget {
 /// Comparte o copia el resultado. En iPad hace falta el origen del popover y
 /// cualquier fallo del sistema se avisa en vez de quedar sin gestionar.
 Future<void> _act(BuildContext context, String action, ArcherySession s) async {
+  final l = context.l10n;
   final discord = action.endsWith('_dc');
-  final text = buildShareText(s, discord: discord);
+  final text = buildShareText(s, l, context.localeTag, discord: discord);
   final messenger = ScaffoldMessenger.of(context);
   try {
     if (action.startsWith('copy')) {
       await Clipboard.setData(ClipboardData(text: text));
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Copiado para ${discord ? 'Discord' : 'WhatsApp'}'),
+          content: Text(discord ? l.shareCopiedDiscord : l.shareCopiedWhatsapp),
         ),
       );
       return;
@@ -314,7 +350,7 @@ Future<void> _act(BuildContext context, String action, ArcherySession s) async {
     await SharePlus.instance.share(
       ShareParams(text: text, sharePositionOrigin: origin),
     );
-  } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('No se pudo compartir: $e')));
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l.shareFailed)));
   }
 }

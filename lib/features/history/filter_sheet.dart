@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/analysis/samples.dart';
 import '../../domain/session_models.dart';
 import '../../domain/target_faces.dart';
-
-String fmtDay(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+import '../../l10n/l10n.dart';
+import '../../ui/app_icons.dart';
+import '../../ui/format.dart';
+import '../../ui/theme/tokens.dart';
 
 /// Opciones disponibles para los filtros, sacadas de las sesiones guardadas.
 class FilterOptions {
@@ -59,12 +60,12 @@ class _FilterSheetState extends State<FilterSheet> {
       s.contains(v) ? ({...s}..remove(v)) : {...s, v};
 
   Widget _section(String title, List<Widget> chips) => Padding(
-    padding: const EdgeInsets.only(top: 12),
+    padding: const EdgeInsets.only(top: Gap.md),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 4),
+        Text(title, style: context.text.titleSmall),
+        const SizedBox(height: Gap.xs),
         Wrap(spacing: 6, runSpacing: 0, children: chips),
       ],
     ),
@@ -85,6 +86,8 @@ class _FilterSheetState extends State<FilterSheet> {
   @override
   Widget build(BuildContext context) {
     final o = widget.options;
+    final l = context.l10n;
+    final fmt = context.fmt;
     return SafeArea(
       child: DraggableScrollableSheet(
         expand: false,
@@ -95,21 +98,22 @@ class _FilterSheetState extends State<FilterSheet> {
             Expanded(
               child: ListView(
                 controller: scroll,
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.lg, Gap.lg, 0),
                 children: [
-                  Text(
-                    'Filtros',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  _section('Fechas', [
+                  Text(l.filterTitle, style: context.text.titleLarge),
+                  _section(l.filterDates, [
                     ActionChip(
-                      avatar: const Icon(Icons.event, size: 16),
-                      label: Text(_f.from == null ? 'Desde' : fmtDay(_f.from!)),
+                      avatar: const Icon(AppIcons.calendar, size: IconSizes.sm),
+                      label: Text(
+                        _f.from == null ? l.filterFrom : fmt.date(_f.from!),
+                      ),
                       onPressed: () => _pick(true),
                     ),
                     ActionChip(
-                      avatar: const Icon(Icons.event, size: 16),
-                      label: Text(_f.to == null ? 'Hasta' : fmtDay(_f.to!)),
+                      avatar: const Icon(AppIcons.calendar, size: IconSizes.sm),
+                      label: Text(
+                        _f.to == null ? l.filterTo : fmt.date(_f.to!),
+                      ),
                       onPressed: () => _pick(false),
                     ),
                     if (_f.from != null || _f.to != null)
@@ -117,23 +121,23 @@ class _FilterSheetState extends State<FilterSheet> {
                         onPressed: () => setState(
                           () => _f = _f.copyWith(from: null, to: null),
                         ),
-                        child: const Text('Quitar fechas'),
+                        child: Text(l.filterClearDates),
                       ),
                   ]),
-                  _section('Modo', [
+                  _section(l.filterMode, [
                     for (final m in ShootingMode.values)
                       FilterChip(
-                        label: Text(m.label),
+                        label: Text(l.mode(m)),
                         selected: _f.modes.contains(m),
                         onSelected: (_) => setState(
                           () => _f = _f.copyWith(modes: _flip(_f.modes, m)),
                         ),
                       ),
                   ]),
-                  _section('Tipo de arco', [
+                  _section(l.filterBowType, [
                     for (final b in BowType.values)
                       FilterChip(
-                        label: Text(b.label),
+                        label: Text(l.bowType(b)),
                         selected: _f.bowTypes.contains(b),
                         onSelected: (_) => setState(
                           () =>
@@ -142,7 +146,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       ),
                   ]),
                   if (o.bows.isNotEmpty || o.hasBowless && o.bows.isNotEmpty)
-                    _section('Perfil de arco', [
+                    _section(l.filterBowProfile, [
                       for (final e in o.bows.entries)
                         FilterChip(
                           label: Text(e.value),
@@ -155,7 +159,7 @@ class _FilterSheetState extends State<FilterSheet> {
                         ),
                       if (o.hasBowless)
                         FilterChip(
-                          label: const Text('Sin perfil'),
+                          label: Text(l.filterNoProfile),
                           selected: _f.bowIds.contains(StatsFilter.noProfile),
                           onSelected: (_) => setState(
                             () => _f = _f.copyWith(
@@ -165,7 +169,7 @@ class _FilterSheetState extends State<FilterSheet> {
                         ),
                     ]),
                   if (o.arrows.isNotEmpty)
-                    _section('Perfil de flechas', [
+                    _section(l.filterArrowProfile, [
                       for (final e in o.arrows.entries)
                         FilterChip(
                           label: Text(e.value),
@@ -178,7 +182,7 @@ class _FilterSheetState extends State<FilterSheet> {
                         ),
                       if (o.hasArrowless)
                         FilterChip(
-                          label: const Text('Sin perfil'),
+                          label: Text(l.filterNoProfile),
                           selected: _f.arrowIds.contains(StatsFilter.noProfile),
                           onSelected: (_) => setState(
                             () => _f = _f.copyWith(
@@ -190,12 +194,12 @@ class _FilterSheetState extends State<FilterSheet> {
                           ),
                         ),
                     ]),
-                  _section('Distancia', [
+                  _section(l.filterDistance, [
                     for (final d
                         in (o.distances.toList()
                           ..sort((a, b) => b.compareTo(a))))
                       FilterChip(
-                        label: Text('$d m'),
+                        label: Text(l.commonMeters('$d')),
                         selected: _f.distances.contains(d),
                         onSelected: (_) => setState(
                           () => _f = _f.copyWith(
@@ -204,11 +208,11 @@ class _FilterSheetState extends State<FilterSheet> {
                         ),
                       ),
                   ]),
-                  _section('Diana', [
+                  _section(l.filterFace, [
                     for (final face in allFaces)
                       if (o.faces.contains(face.id))
                         FilterChip(
-                          label: Text(face.name),
+                          label: Text(l.face(face)),
                           selected: _f.faceIds.contains(face.id),
                           onSelected: (_) => setState(
                             () => _f = _f.copyWith(
@@ -218,10 +222,12 @@ class _FilterSheetState extends State<FilterSheet> {
                         ),
                   ]),
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.only(top: Gap.md),
                     child: Text(
-                      'Sesiones concretas${_f.sessionIds.isEmpty ? '' : ' (${_f.sessionIds.length})'}',
-                      style: Theme.of(context).textTheme.titleSmall,
+                      _f.sessionIds.isEmpty
+                          ? l.filterSessions
+                          : l.filterSessionsCount(_f.sessionIds.length),
+                      style: context.text.titleSmall,
                     ),
                   ),
                   for (final s in o.sessions)
@@ -230,12 +236,10 @@ class _FilterSheetState extends State<FilterSheet> {
                       contentPadding: EdgeInsets.zero,
                       value: _f.sessionIds.contains(s.id),
                       title: Text(
-                        '${fmtDay(s.date)} · ${s.name ?? s.bow.label}',
+                        '${fmt.date(s.date)} · ${s.name ?? l.bowType(s.bow)}',
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Text(
-                        '${s.mode.label} · ${s.rounds.map((r) => '${r.spec.distanceM} m').toSet().join(' / ')}',
-                      ),
+                      subtitle: Text('${l.mode(s.mode)} · ${l.distances(s)}'),
                       onChanged: (_) => setState(
                         () => _f = _f.copyWith(
                           sessionIds: _flip(_f.sessionIds, s.id),
@@ -246,17 +250,17 @@ class _FilterSheetState extends State<FilterSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(Gap.md),
               child: Row(
                 children: [
                   TextButton(
                     onPressed: () => setState(() => _f = StatsFilter.none),
-                    child: const Text('Restablecer'),
+                    child: Text(l.commonReset),
                   ),
                   const Spacer(),
                   FilledButton(
                     onPressed: () => Navigator.pop(context, _f),
-                    child: const Text('Aplicar'),
+                    child: Text(l.commonApply),
                   ),
                 ],
               ),

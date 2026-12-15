@@ -6,12 +6,9 @@ import 'target_faces.dart';
 /// (sin puntuación ni mezcla con las estadísticas de puntos); Selección de
 /// flechas registra qué flecha numerada hace cada impacto.
 enum ShootingMode {
-  competition('Competición'),
-  training('Entrenamiento'),
-  arrowSelection('Selección de flechas');
-
-  const ShootingMode(this.label);
-  final String label;
+  competition,
+  training,
+  arrowSelection;
 
   bool get scored => this == competition;
 }

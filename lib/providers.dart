@@ -26,15 +26,15 @@ final sessionsProvider = StreamProvider.autoDispose<List<ArcherySession>>(
 
 /// Último error de guardado, para avisar al usuario (la flecha se ve en
 /// pantalla pero no llegó a la base de datos).
-class SaveErrorNotifier extends Notifier<String?> {
+class SaveErrorNotifier extends Notifier<bool> {
   @override
-  String? build() => null;
+  bool build() => false;
 
-  void report(String message) => state = message;
-  void clear() => state = null;
+  void report() => state = true;
+  void clear() => state = false;
 }
 
-final saveErrorProvider = NotifierProvider<SaveErrorNotifier, String?>(
+final saveErrorProvider = NotifierProvider<SaveErrorNotifier, bool>(
   SaveErrorNotifier.new,
 );
 
@@ -73,9 +73,7 @@ class ActiveSessionNotifier extends Notifier<ArcherySession?> {
 
   void _persist(ArcherySession s) {
     _pending = _pending.then((_) => _repo.save(s)).catchError((Object _) {
-      ref
-          .read(saveErrorProvider.notifier)
-          .report('No se pudo guardar la última flecha. Reintenta.');
+      ref.read(saveErrorProvider.notifier).report();
     });
   }
 

@@ -1,0 +1,1225 @@
+{
+  "@@locale": "en",
+  "appName": "Archery Tracker",
+  "navHome": "Home",
+  "navStats": "Statistics",
+  "navEquipment": "Equipment",
+  "navSettings": "Settings",
+  "commonCancel": "Cancel",
+  "commonDelete": "Delete",
+  "commonSave": "Save",
+  "commonEdit": "Edit",
+  "commonDuplicate": "Duplicate",
+  "commonRetry": "Try again",
+  "commonApply": "Apply",
+  "commonReset": "Reset",
+  "commonImport": "Import",
+  "commonUndo": "Undo",
+  "commonStart": "Start",
+  "commonDash": "—",
+  "commonGoHome": "Go to home",
+  "commonNotFound": "Page not found",
+  "commonLoadError": "Couldn't load the data.",
+  "commonDeleteIrreversible": "This action can't be undone.",
+  "commonMeters": "{value} m",
+  "@commonMeters": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "commonCentimeters": "{value} cm",
+  "@commonCentimeters": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "commonArrows": "{count, plural, =1{1 arrow} other{{count} arrows}}",
+  "@commonArrows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonSessions": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@commonSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonImpacts": "{count, plural, =1{1 impact} other{{count} impacts}}",
+  "@commonImpacts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonIndoor": "Indoor",
+  "modeCompetition": "Competition",
+  "modeTraining": "Training",
+  "modeArrowSelection": "Best arrow selection",
+  "bowRecurve": "Recurve",
+  "bowCompound": "Compound",
+  "bowBarebow": "Barebow",
+  "faceWa122": "122 cm",
+  "faceWa80": "80 cm",
+  "faceWa80r": "80 cm reduced (5–10)",
+  "faceWa60": "60 cm",
+  "faceWa40": "40 cm",
+  "faceWa40t": "40 cm vertical triple (6–10)",
+  "tplR70": "70 m round (72 arrows)",
+  "tplC50": "50 m compound round (72 arrows)",
+  "tplB50": "50 m barebow round (72 arrows)",
+  "tplI18t": "Indoor 18 m triple (60 arrows)",
+  "tplI18": "Indoor 18 m single face (60 arrows)",
+  "tplI25": "Indoor 25 m (60 arrows)",
+  "tplR1440": "1440 round (144 arrows)",
+  "oppBeginner": "Beginner",
+  "oppIntermediate": "Intermediate",
+  "oppAdvanced": "Advanced",
+  "oppElite": "Elite",
+  "oppOlympic": "Olympic",
+  "matchSets": "Sets",
+  "matchCumulative": "Cumulative",
+  "homeNewSession": "New session",
+  "homeInProgress": "In progress",
+  "homeRecent": "Sessions",
+  "homeEmptyTitle": "No sessions yet",
+  "homeEmptyBody": "Record your first session to start tracking your scores and groups.",
+  "homeStatSessions": "Sessions",
+  "homeStatArrows30": "Arrows",
+  "homeStatLast30": "Last 30 days",
+  "homeStatAvg30": "Avg/arrow",
+  "homeQuickElimination": "Elimination match",
+  "homeQuickEliminationHint": "Practice a head-to-head match against a simulated opponent",
+  "homeSessionProgress": "{done}/{planned} arrows",
+  "@homeSessionProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "homeDeleteSessionTitle": "Delete session?",
+  "homeDeleteSessionTooltip": "Delete session",
+  "homeUntitledScored": "Scored session",
+  "settingsAppearance": "Appearance",
+  "settingsTheme": "Theme",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsLanguage": "Language",
+  "settingsLanguageSystem": "System default",
+  "settingsLanguageSystemHint": "Uses your device language (English if not supported)",
+  "settingsData": "Data",
+  "settingsExport": "Export backup",
+  "settingsExportHint": "Share a JSON file with all sessions and profiles",
+  "settingsImport": "Import backup",
+  "settingsImportHint": "Paste a previously exported JSON backup",
+  "settingsImportPaste": "Paste the exported JSON here",
+  "settingsBackupSubject": "Archery Tracker backup",
+  "settingsExportDone": "Backup shared and copied to the clipboard",
+  "settingsExportFailed": "Couldn't export the backup.",
+  "settingsImportFailed": "Couldn't import the backup.",
+  "settingsImportNothing": "The backup had no sessions",
+  "settingsImportNew": "{count} new",
+  "@settingsImportNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsImportUpdated": "{count} updated",
+  "@settingsImportUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsImportKept": "{count} already existed (local copies kept)",
+  "@settingsImportKept": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsImportSkipped": "{count} invalid sessions skipped",
+  "@settingsImportSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAbout": "About",
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLicense": "Licensed under PolyForm Strict 1.0.0",
+  "backupErrTooLarge": "The backup is too large.",
+  "backupErrInvalidJson": "The text is not valid JSON.",
+  "backupErrNotABackup": "This is not an Archery Tracker backup.",
+  "backupErrNewerVersion": "The backup was made with a newer version of the app.",
+  "backupErrTooManySessions": "The backup has too many sessions.",
+  "saveArrowFailed": "Couldn't save the last arrow. Try again.",
+  "equipSpine": "spine {value}",
+  "@equipSpine": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "equipPointWeight": "point {value} gr",
+  "@equipPointWeight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "equipTabBows": "Bows",
+  "equipTabArrows": "Arrows",
+  "equipNewBow": "New bow",
+  "equipNewArrows": "New arrows",
+  "equipEditBow": "Edit bow",
+  "equipEditArrows": "Edit arrows",
+  "equipMoreActions": "More actions",
+  "equipRevision": "revision {n}",
+  "@equipRevision": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "equipCopyName": "{name} (copy)",
+  "@equipCopyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "equipDeleteTitle": "Delete “{name}”?",
+  "@equipDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "equipDeleteBody": "Saved sessions keep the setup they used.",
+  "equipEmptyBowsTitle": "No bow profiles yet",
+  "equipEmptyBowsBody": "Create bow profiles (draw weight, brace height…) to compare which setup groups best.",
+  "equipEmptyArrowsTitle": "No arrow profiles yet",
+  "equipEmptyArrowsBody": "Create arrow profiles (spine, point weight…) to compare them and pick your best arrows.",
+  "equipBowRevisionNote": "Changing the draw weight or brace height creates a new revision; earlier sessions keep the old values.",
+  "equipArrowRevisionNote": "Changing the specifications creates a new revision; earlier sessions keep the old ones.",
+  "equipFieldName": "Name",
+  "equipFieldDrawWeight": "Limb draw weight (lb)",
+  "equipFieldBrace": "Brace height (cm)",
+  "equipFieldArrowCount": "Number of arrows (numbered 1…N)",
+  "equipFieldMaker": "Maker (optional)",
+  "equipFieldModel": "Model (optional)",
+  "equipFieldSpine": "Spine",
+  "equipFieldDiameter": "Diameter (mm)",
+  "equipFieldShaftWeight": "Shaft weight (gr)",
+  "equipFieldPointWeight": "Point weight (gr)",
+  "equipLabelDrawWeight": "Draw weight (lb)",
+  "equipLabelBrace": "Brace height (cm)",
+  "equipLabelDiameter": "Diameter (mm)",
+  "equipLabelShaftWeight": "Shaft weight (gr)",
+  "equipLabelPointWeight": "Point (gr)",
+  "equipErrNameRequired": "Enter a name",
+  "equipErrNameTooLong": "Name is too long",
+  "equipErrArrowCount": "Number of arrows: between 1 and 99",
+  "equipErrRange": "{label}: value between {min} and {max}",
+  "@equipErrRange": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingTitle": "Arrow ranking",
+  "rankingHowTooltip": "How it's calculated",
+  "rankingTop6": "Top 6 · qualification",
+  "rankingTop3": "Top 3 · eliminations",
+  "rankingGroupHint": "Grouping at {distance}, without each round's aim offset. Tick the arrows you want to see.",
+  "@rankingGroupHint": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingGroupMapSemantics": "Grouping of the selected arrows on the target",
+  "rankingArrowName": "Arrow {n}",
+  "@rankingArrowName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingArrowRanked": "#{rank} · Arrow {n}",
+  "@rankingArrowRanked": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingInsufficient": "Insufficient data ({shots}/{min} impacts)",
+  "@rankingInsufficient": {
+    "placeholders": {
+      "shots": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingSigmaRadius": "σ {sigma} · mean radius {radius}",
+  "@rankingSigmaRadius": {
+    "placeholders": {
+      "sigma": {
+        "type": "String"
+      },
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingProvisional": "Provisional (1 session) · σ {sigma}",
+  "@rankingProvisional": {
+    "placeholders": {
+      "sigma": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingOffset": "group offset {value}",
+  "@rankingOffset": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingWarnNoImpacts": "No impacts recorded yet.",
+  "rankingWarnInsufficient": "Insufficient data: at least 3 arrows with {min} or more impacts are needed (there are {count}).",
+  "@rankingWarnInsufficient": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingWarnTop6": "Insufficient data for the Top 6: only {count} arrows have {min} or more impacts.",
+  "@rankingWarnTop6": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingWarnProvisional": "Some Top 6 arrows only have data from one session (provisional). Repeat the selection on another day to confirm.",
+  "rankingMethodTitle": "How arrows are chosen",
+  "rankingMethodBody": "• Only the best-arrow-selection sessions of this profile (same revision) are used.\n• Each impact is converted to mrad so different distances can be combined, and each round's aim offset is subtracted: the arrow is compared, not the day.\n• For each arrow, its dispersion σ around its own center is measured: σ = √(Σd² / (2(n−1))). How far it lands from the target center does not matter.\n• With few impacts a small σ can be luck, so it is pulled toward the profile's mean σ (more the fewer impacts there are): an arrow with 2 impacts does not beat one with 10.\n• Only arrows with {min} or more impacts enter the ranking. If the data comes from a single session, the result is provisional.\n• “Group offset” shows whether an arrow, even if tightly grouped, lands in a different place than the rest.",
+  "@rankingMethodBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "rankingMethodOk": "Got it",
+  "elimTitle": "Elimination match",
+  "elimRestartTooltip": "Restart",
+  "elimSetupIntro": "Practice elimination matches against a simulated opponent. Nothing is saved.",
+  "elimFormat": "Format",
+  "elimRulesSets": "Recurve / barebow: sets of 3 arrows. Set won = 2 points, tie = 1. First to 6 wins. At 5-5: shoot-off arrow.",
+  "elimRulesCumulative": "Compound: 5 ends of 3 arrows (max. 150). Highest total wins. Tie: shoot-off arrow.",
+  "elimOpponentLevel": "Opponent level",
+  "elimOpponentRange": "Opponent's score per 3-arrow end: {lo} – {hi}",
+  "@elimOpponentRange": {
+    "placeholders": {
+      "lo": {
+        "type": "String"
+      },
+      "hi": {
+        "type": "String"
+      }
+    }
+  },
+  "elimYou": "You",
+  "elimOpponent": "Opponent",
+  "elimOpponentWithLevel": "Opponent · {level}",
+  "@elimOpponentWithLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "elimScoreUnitSets": "points (to 6)",
+  "elimScoreUnitCumulative": "total",
+  "elimSetN": "Set {n}",
+  "@elimSetN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "elimEndN": "End {n}",
+  "@elimEndN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "elimSetUser": "+2 for you",
+  "elimSetOpponent": "+2 to opponent",
+  "elimSetDraw": "1 - 1",
+  "elimWon": "You won!",
+  "elimLost": "The opponent won",
+  "elimRematch": "Rematch",
+  "elimShootOffPrompt": "Shoot-off: score your arrow",
+  "elimShootOffTitle": "Shoot-off arrow",
+  "elimShootOffRule": "The higher-value arrow wins; if tied, the one closer to the center.",
+  "elimTied": "Tied on value. The opponent's arrow is {distance} from the center.",
+  "@elimTied": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "elimYourDistance": "Yours is at (cm)",
+  "elimCompare": "Compare",
+  "elimOrPickCloser": "or tell which one is closer:",
+  "elimMine": "Mine",
+  "elimOpponents": "The opponent's",
+  "elimAbandonTitle": "Abandon the match?",
+  "elimAbandonBody": "The current score will be lost.",
+  "elimKeepPlaying": "Keep playing",
+  "elimAbandon": "Abandon",
+  "statsTitle": "Statistics",
+  "statsFilters": "Filters",
+  "statsTabGeneral": "General",
+  "statsTabEquipment": "Equipment",
+  "statsTabTraining": "Training",
+  "statsTabCompetition": "Competition",
+  "statsNoFilters": "No filters · {sessions}",
+  "@statsNoFilters": {
+    "placeholders": {
+      "sessions": {
+        "type": "String"
+      }
+    }
+  },
+  "statsFilteredSummary": "{shown} of {total, plural, =1{1 session} other{{total} sessions}} · {filters}",
+  "@statsFilteredSummary": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "filters": {
+        "type": "String"
+      }
+    }
+  },
+  "statsFilterBow": "Bow: {name}",
+  "@statsFilterBow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statsFilterArrows": "Arrows: {name}",
+  "@statsFilterArrows": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statsFilterNoProfile": "no profile",
+  "statsFilterFaces": "{count, plural, =1{1 target face} other{{count} target faces}}",
+  "@statsFilterFaces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsEmptyFiltered": "No sessions match these filters.",
+  "statsEmptyTraining": "No training sessions match these filters.",
+  "statsEmptyCompetition": "No competition sessions match these filters.",
+  "statsGeneralHeadline": "{sessions} · {impacts} with position",
+  "@statsGeneralHeadline": {
+    "placeholders": {
+      "sessions": {
+        "type": "String"
+      },
+      "impacts": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAvgNone": "Average score: no competition sessions.",
+  "statsAvgCompetition": "Average score (competition only): {value} per arrow",
+  "@statsAvgCompetition": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsSigma": "Dispersion σ: {value}",
+  "@statsSigma": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsApproxCm": "≈ {cm} cm at {distance}",
+  "@statsApproxCm": {
+    "placeholders": {
+      "cm": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAdjustedSigma": "Adjusted (training without outliers): {value}",
+  "@statsAdjustedSigma": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsConsistency": "Consistency between sessions: ±{value} mrad",
+  "@statsConsistency": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsSigmaHelp": "σ = radial dispersion of the impacts around the center of each group; lower is better. 1 mrad = 1 cm at 10 m.",
+  "statsDispersionTrend": "Dispersion over time",
+  "statsNeedTwoSessionsImpacts": "At least two sessions with impacts are needed.",
+  "statsEquipHelp": "Grouping is compared (σ in mrad, lower = better), not score. Each bar shows its 80 % interval; with fewer than {minShots} impacts or {minSessions} sessions there isn't enough data to draw conclusions.",
+  "@statsEquipHelp": {
+    "placeholders": {
+      "minShots": {
+        "type": "int"
+      },
+      "minSessions": {
+        "type": "int"
+      }
+    }
+  },
+  "statsBowProfiles": "Bow profiles",
+  "statsArrowProfiles": "Arrow profiles",
+  "statsNoBowSessions": "No sessions with a bow profile.",
+  "statsNoArrowSessions": "No sessions with an arrow profile.",
+  "statsPickArrowsHint": "To pick your best arrows, create a “Best arrow selection” session.",
+  "statsArrowsToRank": "Arrows to rank",
+  "statsTightest": "Tightest group",
+  "statsOutliersExcluded": "{count, plural, =1{1 outlier excluded} other{{count} outliers excluded}}",
+  "@statsOutliersExcluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsInsufficient": "Not enough data to compare (minimum {minShots} impacts in {minSessions} sessions).",
+  "@statsInsufficient": {
+    "placeholders": {
+      "minShots": {
+        "type": "int"
+      },
+      "minSessions": {
+        "type": "int"
+      }
+    }
+  },
+  "statsMixedDistances": "Mixes distances ({distances} m); compared in mrad.",
+  "@statsMixedDistances": {
+    "placeholders": {
+      "distances": {
+        "type": "String"
+      }
+    }
+  },
+  "statsClearDifference": "The difference between “{a}” and “{b}” is clear (the intervals don't overlap).",
+  "@statsClearDifference": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNoClearDifference": "No clear difference between “{a}” and “{b}”: the intervals overlap.",
+  "@statsNoClearDifference": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "statsRawGrouping": "Raw grouping: {value}",
+  "@statsRawGrouping": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAdjustedGrouping": "Adjusted grouping: {value}",
+  "@statsAdjustedGrouping": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsOutliersExcludedOf": "Outliers excluded: {excluded} of {total} ({percent})",
+  "@statsOutliersExcludedOf": {
+    "placeholders": {
+      "excluded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "statsConsistencyBoth": "Consistency between sessions: raw ±{raw} · adjusted ±{adjusted} mrad",
+  "@statsConsistencyBoth": {
+    "placeholders": {
+      "raw": {
+        "type": "String"
+      },
+      "adjusted": {
+        "type": "String"
+      }
+    }
+  },
+  "statsOutlierHelp": "Outliers: impacts unusually far from the center of their own group (MAD, z > 3.5; only with 8 or more impacts). They are never deleted: the original data stays available and outliers are drawn hollow in each session.",
+  "statsRawVsAdjusted": "Raw vs adjusted per session",
+  "statsNeedTwoSessions": "At least two sessions are needed.",
+  "statsSeriesRaw": "Raw",
+  "statsSeriesAdjusted": "Adjusted",
+  "statsAvgPerArrow": "Average per arrow: {value}",
+  "@statsAvgPerArrow": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAvgPerEnd": "Average per end: {value}",
+  "@statsAvgPerEnd": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statsBestTotal": "Best total: {best} · average total: {average} ({complete, plural, =1{1 complete} other{{complete} complete}})",
+  "@statsBestTotal": {
+    "placeholders": {
+      "best": {
+        "type": "int"
+      },
+      "average": {
+        "type": "String"
+      },
+      "complete": {
+        "type": "int"
+      }
+    }
+  },
+  "statsCompHelp": "Competition sessions only. Totals compare finished sessions only; outliers are never excluded here.",
+  "statsAvgPerArrowTitle": "Average per arrow",
+  "statsHistory": "History",
+  "statsHistoryItem": "{arrows} · average {average}",
+  "@statsHistoryItem": {
+    "placeholders": {
+      "arrows": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "statsIncomplete": "incomplete",
+  "filterTitle": "Filters",
+  "filterDates": "Dates",
+  "filterFrom": "From",
+  "filterTo": "To",
+  "filterRange": "{from} – {to}",
+  "@filterRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "filterClearDates": "Clear dates",
+  "filterMode": "Mode",
+  "filterBowType": "Bow type",
+  "filterBowProfile": "Bow profile",
+  "filterArrowProfile": "Arrow profile",
+  "filterNoProfile": "No profile",
+  "filterDistance": "Distance",
+  "filterFace": "Target face",
+  "filterSessions": "Specific sessions",
+  "filterSessionsCount": "Specific sessions ({count})",
+  "@filterSessionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailTitle": "Session details",
+  "detailNotFound": "Session not found",
+  "detailResume": "Resume session",
+  "detailAverage": "Average",
+  "detailMisses": "Misses",
+  "detailDistribution": "Distribution",
+  "detailRoundTitle": "Round {index} · {distance} · {face}",
+  "@detailRoundTitle": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
+  "detailRoundSummary": "{total}/{max} · average {average}",
+  "@detailRoundSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "detailBestEnd": "best end {value}",
+  "@detailBestEnd": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "detailWorstEnd": "worst {value}",
+  "@detailWorstEnd": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "detailGroupSummary": "Grouping ({count, plural, =1{1 arrow} other{{count} arrows}} with position): mean spread {spread} cm · center {bias} cm from the target center.",
+  "@detailGroupSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "spread": {
+        "type": "String"
+      },
+      "bias": {
+        "type": "String"
+      }
+    }
+  },
+  "shareMenuTooltip": "Share or copy",
+  "shareWhatsapp": "Share (WhatsApp)",
+  "shareDiscord": "Share (Discord)",
+  "shareCopyWhatsapp": "Copy for WhatsApp",
+  "shareCopyDiscord": "Copy for Discord",
+  "shareCopiedWhatsapp": "Copied for WhatsApp",
+  "shareCopiedDiscord": "Copied for Discord",
+  "shareFailed": "Couldn't share. Try again.",
+  "shareTotal": "Total: {total}/{max}",
+  "@shareTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shareAverage": "Average per arrow: {average} ({arrows})",
+  "@shareAverage": {
+    "placeholders": {
+      "average": {
+        "type": "String"
+      },
+      "arrows": {
+        "type": "String"
+      }
+    }
+  },
+  "shareTensMisses": "10+X: {tens} · X: {xs} · Misses: {misses}",
+  "@shareTensMisses": {
+    "placeholders": {
+      "tens": {
+        "type": "int"
+      },
+      "xs": {
+        "type": "int"
+      },
+      "misses": {
+        "type": "int"
+      }
+    }
+  },
+  "shareByRound": "By round",
+  "shareRoundLine": "{index}. {distance} · {face}: {total}/{max} (average {average})",
+  "@shareRoundLine": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "shareBestWorst": "⬆️ Best end: {best} · ⬇️ Worst: {worst}",
+  "@shareBestWorst": {
+    "placeholders": {
+      "best": {
+        "type": "int"
+      },
+      "worst": {
+        "type": "int"
+      }
+    }
+  },
+  "shareGrouping": "Grouping",
+  "shareGroupRound": "Round {index}: ",
+  "@shareGroupRound": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "shareGroupLine": "{count, plural, =1{1 arrow} other{{count} arrows}} · mean spread {spread} cm · center {bias}",
+  "@shareGroupLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "spread": {
+        "type": "String"
+      },
+      "bias": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCentered": "centered",
+  "shareOffCenter": "{distance} cm towards {direction}",
+  "@shareOffCenter": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
+  "shareDirUp": "up",
+  "shareDirDown": "down",
+  "shareDirLeft": "left",
+  "shareDirRight": "right",
+  "unscoredImpactsRecorded": "{count, plural, =1{1 impact recorded} other{{count} impacts recorded}}",
+  "@unscoredImpactsRecorded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unscoredMarkOutliers": "Mark outliers",
+  "unscoredMarkOutliersHint": "Outliers are drawn hollow and don't count in the adjusted figures. They are never deleted.",
+  "unscoredSigmaAll": "Dispersion σ: {value} (all impacts)",
+  "@unscoredSigmaAll": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unscoredSigmaTitle": "Dispersion σ (1 mrad = 1 cm at 10 m)",
+  "unscoredRaw": "Raw (all impacts): {value}",
+  "@unscoredRaw": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unscoredAdjusted": "Adjusted (no outliers): {value}",
+  "@unscoredAdjusted": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unscoredExcluded": "Excluded: {excluded} of {total} ({percent})",
+  "@unscoredExcluded": {
+    "placeholders": {
+      "excluded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "unscoredMapStats": "Mean radius {radius} cm · σ {sigma} cm · center {offset} cm from the target",
+  "@unscoredMapStats": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      },
+      "sigma": {
+        "type": "String"
+      },
+      "offset": {
+        "type": "String"
+      }
+    }
+  },
+  "unscoredTooFew": "Fewer than {min} impacts: none are excluded.",
+  "@unscoredTooFew": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "unscoredOutliersExcluded": "{count, plural, =1{1 outlier excluded from the adjusted figures} other{{count} outliers excluded from the adjusted figures}}",
+  "@unscoredOutliersExcluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unscoredLegendOutlier": "Hollow ring = outlier (excluded from the adjusted figures)",
+  "setupTitleScored": "New scored session",
+  "setupTitleMode": "New session: {mode}",
+  "@setupTitleMode": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "setupTemplateLabel": "Quick template",
+  "setupTemplateCustom": "Custom",
+  "setupNameLabel": "Name (optional)",
+  "setupModeLabel": "Mode",
+  "setupModeShortCompetition": "Competition",
+  "setupModeShortTraining": "Training",
+  "setupModeShortArrowSelection": "Arrows",
+  "setupModeHintCompetition": "Scored. Counts towards your results.",
+  "setupModeHintTraining": "Only records where each arrow lands; grouping is analyzed without scoring.",
+  "setupModeHintArrowSelection": "Not scored: records each arrow's number and impact so you can pick your best arrows.",
+  "setupBowProfileOptional": "Bow profile (optional)",
+  "setupArrowProfileOptional": "Arrow profile (optional)",
+  "setupArrowProfileRequired": "Arrow profile (required)",
+  "setupNoProfile": "No profile",
+  "setupCreateProfiles": "Create equipment profiles",
+  "setupBowTypeLabel": "Bow type",
+  "setupIndoorTitle": "Indoor",
+  "setupIndoorHintCompound": "Compound indoors: only the inner 10 (X) scores 10",
+  "setupIndoorHintDefault": "Shooting in a covered venue (18 / 25 m)",
+  "setupRoundsSummary": "Rounds ({rounds}) · {arrows}",
+  "@setupRoundsSummary": {
+    "placeholders": {
+      "rounds": {
+        "type": "int"
+      },
+      "arrows": {
+        "type": "String"
+      }
+    }
+  },
+  "setupAddRound": "Add round",
+  "setupRemoveRound": "Remove round",
+  "setupRoundTitle": "Round {n}",
+  "@setupRoundTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "setupFaceLabel": "Target face",
+  "setupDistanceLabel": "Distance",
+  "setupDistanceOfficial": "{distance}  (official)",
+  "@setupDistanceOfficial": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "setupEndsLabel": "Ends",
+  "setupArrowsPerEndLabel": "Arrows/end",
+  "setupDecrease": "Decrease",
+  "setupIncrease": "Increase",
+  "setupStart": "Start",
+  "setupErrIndoorTooFar": "Indoor is only valid for distances of 25 m or less.",
+  "setupErrCompoundTriple": "With a triple face on compound, turn on \"Indoor\" (inner 10).",
+  "setupErrPickArrows": "Choose the arrow profile you will number.",
+  "setupErrCreateFailed": "Couldn't create the session.",
+  "scoringLoadFailed": "Couldn't load the session",
+  "scoringNotFound": "Session not found",
+  "scoringUndoTooltip": "Undo last arrow",
+  "scoringEntryKeypad": "Keypad",
+  "scoringEntryPosition": "Position",
+  "scoringRoundHeader": "Round {n} · {distance} · {face}",
+  "@scoringRoundHeader": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "distance": {
+        "type": "String"
+      },
+      "face": {
+        "type": "String"
+      }
+    }
+  },
+  "scoringAverage": "average",
+  "scoringTotalsSub": "of {max} · {done}/{planned} arrows",
+  "@scoringTotalsSub": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "scoringCompoundIndoorNote": "Compound indoors: only the inner 10 scores 10",
+  "scoringImpactsProgress": "{done}/{planned} impacts",
+  "@scoringImpactsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "scoringModeUnscored": "{mode} · not scored",
+  "@scoringModeUnscored": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "scoringModeWithProfile": "{mode} · {profile}",
+  "@scoringModeWithProfile": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "scoringMeanRadius": "mean radius",
+  "scoringMeanRadiusOutliers": "mean radius · {count, plural, =1{1 outlier} other{{count} outliers}}",
+  "@scoringMeanRadiusOutliers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoringCompletedScored": "Session complete: {total}/{max}",
+  "@scoringCompletedScored": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "scoringCompletedUnscored": "Session complete: {count, plural, =1{1 impact} other{{count} impacts}}",
+  "@scoringCompletedUnscored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoringViewRanking": "View arrow ranking",
+  "scoringViewSummary": "View summary and share",
+  "entryTapPrompt": "Tap the target where the arrow landed",
+  "entryComputed": "Calculated",
+  "entryCorrected": "Corrected (was {value})",
+  "@entryCorrected": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "entryConfirm": "Confirm",
+  "entryConfirmImpact": "Confirm impact",
+  "entryConfirmArrow": "Confirm arrow {n}",
+  "@entryConfirmArrow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "entryPickArrowNumber": "Choose the arrow number",
+  "targetSpot": "Spot {n}",
+  "@targetSpot": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "targetSemantics": "{face} target. Tap where the arrow landed.",
+  "@targetSemantics": {
+    "placeholders": {
+      "face": {
+        "type": "String"
+      }
+    }
+  },
+  "targetImpactMapEmpty": "Impact map with no positioned arrows",
+  "targetImpactMapSummary": "Impact map: {arrows}, mean dispersion {radius} centimeters",
+  "@targetImpactMapSummary": {
+    "placeholders": {
+      "arrows": {
+        "type": "String"
+      },
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "keypadMiss": "Miss",
+  "keypadInnerTen": "Inner 10"
+}

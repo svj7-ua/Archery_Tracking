@@ -7,7 +7,11 @@ import '../../domain/match/opponent.dart';
 import '../../domain/match/set_match.dart';
 import '../../domain/scoring.dart';
 import '../../domain/target_faces.dart';
+import '../../l10n/l10n.dart';
+import '../../ui/app_icons.dart';
 import '../../ui/arrow_widgets.dart';
+import '../../ui/format.dart';
+import '../../ui/theme/tokens.dart';
 
 /// Entrenamiento de eliminatoria contra un rival simulado. No se guarda nada.
 class EliminationScreen extends StatefulWidget {
@@ -113,6 +117,7 @@ class _EliminationScreenState extends State<EliminationScreen> {
   }
 
   Future<void> _confirmReset() async {
+    final l = context.l10n;
     if (_finished || (_rows.isEmpty && _current.isEmpty)) {
       setState(() => _started = false);
       return;
@@ -120,16 +125,16 @@ class _EliminationScreenState extends State<EliminationScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿Abandonar la eliminatoria?'),
-        content: const Text('Se perderá el marcador actual.'),
+        title: Text(l.elimAbandonTitle),
+        content: Text(l.elimAbandonBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Seguir'),
+            child: Text(l.elimKeepPlaying),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Abandonar'),
+            child: Text(l.elimAbandon),
           ),
         ],
       ),
@@ -145,14 +150,15 @@ class _EliminationScreenState extends State<EliminationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Eliminatoria'),
+        title: Text(l.elimTitle),
         actions: [
           if (_started)
             IconButton(
-              tooltip: 'Reiniciar',
-              icon: const Icon(Icons.refresh),
+              tooltip: l.elimRestartTooltip,
+              icon: const Icon(AppIcons.reset),
               onPressed: _confirmReset,
             ),
         ],
@@ -162,98 +168,95 @@ class _EliminationScreenState extends State<EliminationScreen> {
   }
 
   Widget _buildSetup(BuildContext context) {
+    final l = context.l10n;
+    final f = context.fmt;
     final (lo, hi) = _level.range(_style);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Gap.lg),
       children: [
-        const Text(
-          'Practica eliminatorias contra un rival simulado. '
-          'No se guarda ningún registro.',
-        ),
-        const SizedBox(height: 16),
-        const Text('Formato'),
-        const SizedBox(height: 8),
+        Text(l.elimSetupIntro),
+        const SizedBox(height: Gap.lg),
+        Text(l.elimFormat),
+        const SizedBox(height: Gap.sm),
         SegmentedButton<MatchStyle>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: MatchStyle.sets,
-              label: Text('Sets'),
-              icon: Icon(Icons.looks_6_outlined),
+              label: Text(l.matchStyle(MatchStyle.sets)),
+              icon: const Icon(Icons.looks_6_outlined),
             ),
             ButtonSegment(
               value: MatchStyle.cumulative,
-              label: Text('Acumulada'),
-              icon: Icon(Icons.add_chart),
+              label: Text(l.matchStyle(MatchStyle.cumulative)),
+              icon: const Icon(Icons.add_chart),
             ),
           ],
           selected: {_style},
           onSelectionChanged: (s) => setState(() => _style = s.first),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Gap.sm),
         Text(
-          _style == MatchStyle.sets
-              ? 'Recurvo / desnudo: sets de 3 flechas. Set ganado = 2 puntos, '
-                    'empate = 1. Gana quien llega antes a 6. 5-5: flecha de desempate.'
-              : 'Compuesto: 5 tiradas de 3 flechas (máx. 150). Gana el mayor '
-                    'total. Empate: flecha de desempate.',
-          style: Theme.of(context).textTheme.bodySmall,
+          _style == MatchStyle.sets ? l.elimRulesSets : l.elimRulesCumulative,
+          style: context.text.bodySmall,
         ),
-        const SizedBox(height: 24),
-        const Text('Nivel del rival'),
-        const SizedBox(height: 8),
+        const SizedBox(height: Gap.xl),
+        Text(l.elimOpponentLevel),
+        const SizedBox(height: Gap.sm),
         Wrap(
-          spacing: 8,
+          spacing: Gap.sm,
           children: [
-            for (final l in OpponentLevel.values)
+            for (final lv in OpponentLevel.values)
               ChoiceChip(
-                label: Text(l.label),
-                selected: l == _level,
-                onSelected: (_) => setState(() => _level = l),
+                label: Text(l.opponent(lv)),
+                selected: lv == _level,
+                onSelected: (_) => setState(() => _level = lv),
               ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Gap.sm),
         Text(
-          'Puntuación del rival por tirada de 3 flechas: $lo – $hi',
-          style: Theme.of(context).textTheme.bodySmall,
+          l.elimOpponentRange(f.number(lo), f.number(hi)),
+          style: context.text.bodySmall,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: Gap.xl),
         FilledButton.icon(
           onPressed: _start,
           icon: const Icon(Icons.play_arrow),
-          label: const Text('Empezar'),
+          label: Text(l.commonStart),
         ),
       ],
     );
   }
 
   Widget _buildMatch(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    final cs = context.colors;
+    final ac = context.appColors;
     final winner = _winner;
-    final label = _style == MatchStyle.sets ? 'puntos' : 'total';
+    final userWon = winner == Side.user;
+    final label = _style == MatchStyle.sets
+        ? l.elimScoreUnitSets
+        : l.elimScoreUnitCumulative;
     final keys = keypadArrows(_face);
     return Column(
       children: [
         Container(
           width: double.infinity,
           color: cs.primaryContainer,
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(Gap.md),
           child: Column(
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _Score(
-                    name: 'Tú',
+                    name: l.elimYou,
                     value: _userScore,
                     color: cs.onPrimaryContainer,
                   ),
-                  Text(
-                    '$label${_style == MatchStyle.sets ? ' (a 6)' : ''}',
-                    style: TextStyle(color: cs.onPrimaryContainer),
-                  ),
+                  Text(label, style: TextStyle(color: cs.onPrimaryContainer)),
                   _Score(
-                    name: 'Rival · ${_level.label}',
+                    name: l.elimOpponentWithLevel(l.opponent(_level)),
                     value: _oppScore,
                     color: cs.onPrimaryContainer,
                   ),
@@ -264,13 +267,13 @@ class _EliminationScreenState extends State<EliminationScreen> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(Gap.md),
             children: [
               for (var i = 0; i < _rows.length; i++)
                 _EndRow(
                   title: _style == MatchStyle.sets
-                      ? 'Set ${i + 1}'
-                      : 'Tirada ${i + 1}',
+                      ? l.elimSetN(i + 1)
+                      : l.elimEndN(i + 1),
                   user: _rows[i].$1,
                   opp: _rows[i].$2,
                   sets: _style == MatchStyle.sets,
@@ -294,29 +297,50 @@ class _EliminationScreenState extends State<EliminationScreen> {
                 ),
               if (winner != null)
                 Card(
-                  color: winner == Side.user
-                      ? Colors.green.shade100
-                      : Colors.red.shade100,
+                  color: userWon ? ac.successContainer : ac.dangerContainer,
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(Gap.lg),
                     child: Column(
                       children: [
-                        Text(
-                          winner == Side.user
-                              ? '¡Has ganado!'
-                              : 'Ha ganado el rival',
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(color: Colors.black87),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              userWon
+                                  ? AppIcons.competition
+                                  : Icons.sentiment_dissatisfied_outlined,
+                              color: userWon
+                                  ? ac.onSuccessContainer
+                                  : ac.onDangerContainer,
+                            ),
+                            const SizedBox(width: Gap.sm),
+                            Flexible(
+                              child: Text(
+                                userWon ? l.elimWon : l.elimLost,
+                                style: context.text.headlineSmall?.copyWith(
+                                  color: userWon
+                                      ? ac.onSuccessContainer
+                                      : ac.onDangerContainer,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         Text(
                           '$_userScore - $_oppScore',
-                          style: const TextStyle(color: Colors.black87),
+                          style: AppText.numeric(
+                            TextStyle(
+                              color: userWon
+                                  ? ac.onSuccessContainer
+                                  : ac.onDangerContainer,
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: Gap.sm),
                         FilledButton.icon(
                           onPressed: _start,
-                          icon: const Icon(Icons.replay),
-                          label: const Text('Revancha'),
+                          icon: const Icon(AppIcons.reset),
+                          label: Text(l.elimRematch),
                         ),
                       ],
                     ),
@@ -329,21 +353,21 @@ class _EliminationScreenState extends State<EliminationScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(Gap.sm),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (_needsShootOff)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 6),
-                      child: Text('Desempate: anota tu flecha'),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(l.elimShootOffPrompt),
                     ),
                   ArrowKeypad(arrows: keys, onPick: _pick),
                   if (!_needsShootOff)
                     TextButton.icon(
                       onPressed: _current.isEmpty ? null : _undo,
-                      icon: const Icon(Icons.undo),
-                      label: const Text('Deshacer'),
+                      icon: const Icon(AppIcons.undo),
+                      label: Text(l.commonUndo),
                     ),
                 ],
               ),
@@ -365,8 +389,10 @@ class _Score extends StatelessWidget {
     children: [
       Text(
         '$value',
-        style: Theme.of(context).textTheme.headlineLarge
-            ?.copyWith(color: color, fontWeight: FontWeight.bold),
+        style: context.text.headlineLarge?.copyWith(
+          color: color,
+          fontWeight: FontWeight.bold,
+        ),
       ),
       Text(name, style: TextStyle(color: color)),
     ],
@@ -388,10 +414,11 @@ class _EndRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final u = totalOf(user), o = totalOf(opp);
     final result = !sets
         ? ''
-        : (u > o ? '+2 para ti' : (u < o ? '+2 rival' : '1 - 1'));
+        : (u > o ? l.elimSetUser : (u < o ? l.elimSetOpponent : l.elimSetDraw));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(10),
@@ -400,19 +427,14 @@ class _EndRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
+                Expanded(child: Text(title, style: context.text.titleSmall)),
                 Text(result),
               ],
             ),
             const SizedBox(height: 6),
-            _Line(who: 'Tú', arrows: user, total: u),
-            const SizedBox(height: 4),
-            _Line(who: 'Rival', arrows: opp, total: o),
+            _Line(who: l.elimYou, arrows: user, total: u),
+            const SizedBox(height: Gap.xs),
+            _Line(who: l.elimOpponent, arrows: opp, total: o),
           ],
         ),
       ),
@@ -447,12 +469,12 @@ class _CurrentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: Theme.of(context).colorScheme.secondaryContainer,
+    color: context.colors.secondaryContainer,
     child: Padding(
       padding: const EdgeInsets.all(10),
       child: Row(
         children: [
-          const SizedBox(width: 48, child: Text('Tú')),
+          SizedBox(width: 48, child: Text(context.l10n.elimYou)),
           for (var i = 0; i < 3; i++)
             Padding(
               padding: const EdgeInsets.only(right: 4),
@@ -502,6 +524,7 @@ class _ShootOffCardState extends State<_ShootOffCard> {
   Widget build(BuildContext context) {
     final user = widget.user;
     final opp = widget.opp;
+    final l = context.l10n;
     final oppDist = opp?.distanceCm;
     return Card(
       child: Padding(
@@ -509,24 +532,22 @@ class _ShootOffCardState extends State<_ShootOffCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Flecha de desempate',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
+            Text(l.elimShootOffTitle, style: context.text.titleSmall),
             const SizedBox(height: 6),
             if (user != null && opp != null) ...[
-              _Line(who: 'Tú', arrows: [user], total: user.value),
-              const SizedBox(height: 4),
-              _Line(who: 'Rival', arrows: [opp], total: opp.value),
+              _Line(who: l.elimYou, arrows: [user], total: user.value),
+              const SizedBox(height: Gap.xs),
+              _Line(who: l.elimOpponent, arrows: [opp], total: opp.value),
             ] else
-              const Text(
-                'Gana la flecha de mayor valor; si empatan, la más cercana al centro.',
-              ),
+              Text(l.elimShootOffRule),
             if (widget.askCloser) ...[
               const SizedBox(height: 8),
               Text(
-                'Empate en valor. La flecha del rival está a '
-                '${oppDist?.toStringAsFixed(1) ?? '?'} cm del centro.',
+                l.elimTied(
+                  oppDist == null
+                      ? '?'
+                      : l.commonCentimeters(context.fmt.number(oppDist, 1)),
+                ),
               ),
               const SizedBox(height: 8),
               Row(
@@ -537,8 +558,8 @@ class _ShootOffCardState extends State<_ShootOffCard> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'La tuya está a (cm)',
+                      decoration: InputDecoration(
+                        labelText: l.elimYourDistance,
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
@@ -550,26 +571,26 @@ class _ShootOffCardState extends State<_ShootOffCard> {
                       final v = double.tryParse(_cm.text.replaceAll(',', '.'));
                       if (v != null && v >= 0) widget.onDistance(v);
                     },
-                    child: const Text('Comparar'),
+                    child: Text(l.elimCompare),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              const Text('o indica directamente cuál está más cerca:'),
+              Text(l.elimOrPickCloser),
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: FilledButton(
                       onPressed: () => widget.onCloser(true),
-                      child: const Text('La mía'),
+                      child: Text(l.elimMine),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => widget.onCloser(false),
-                      child: const Text('La del rival'),
+                      child: Text(l.elimOpponents),
                     ),
                   ),
                 ],

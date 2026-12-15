@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/scoring.dart';
+import '../l10n/l10n.dart';
 import 'arrow_colors.dart';
+import 'theme/tokens.dart';
 
 /// Ficha redonda con el valor de una flecha, coloreada como la diana.
 class ArrowChip extends StatelessWidget {
@@ -20,7 +22,7 @@ class ArrowChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: c,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.black26),
+        border: Border.all(color: context.appColors.chipBorder),
       ),
       child: FittedBox(
         child: Padding(
@@ -78,13 +80,15 @@ class ArrowKeypad extends StatelessWidget {
         for (final k in arrows)
           Semantics(
             button: true,
-            label: k.isMiss ? 'Fallo' : (k.isX ? 'X' : '${k.value}'),
+            label: k.isMiss
+                ? context.l10n.keypadMiss
+                : (k.isX ? 'X' : '${k.value}'),
             excludeSemantics: true,
             child: FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: arrowColor(k),
                 foregroundColor: onColor(arrowColor(k)),
-                side: const BorderSide(color: Colors.black26),
+                side: BorderSide(color: context.appColors.chipBorder),
                 padding: EdgeInsets.zero,
               ),
               onPressed: () => onPick(k),

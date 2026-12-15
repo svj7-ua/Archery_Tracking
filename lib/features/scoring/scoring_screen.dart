@@ -10,7 +10,12 @@ import '../../domain/scoring.dart';
 import '../../domain/session_models.dart';
 import '../../domain/stats.dart';
 import '../../providers.dart';
+import '../../l10n/l10n.dart';
+import '../../ui/app_icons.dart';
 import '../../ui/arrow_colors.dart';
+import '../../ui/format.dart';
+import '../../ui/theme/tokens.dart';
+import '../../ui/widgets.dart';
 import 'position_entry.dart';
 
 class ScoringScreen extends ConsumerStatefulWidget {
@@ -120,10 +125,10 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(saveErrorProvider, (_, message) {
-      if (message == null) return;
+    ref.listen(saveErrorProvider, (_, failed) {
+      if (!failed) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+          .showSnackBar(SnackBar(content: Text(context.l10n.saveArrowFailed)));
       ref.read(saveErrorProvider.notifier).clear();
     });
     ref.listen(activeSessionProvider, (prev, next) {
@@ -134,7 +139,7 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
 
     final s = ref.watch(activeSessionProvider);
     if (!_loaded) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: LoadingView());
     }
     if (s == null) {
       return Scaffold(
@@ -142,8 +147,8 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
         body: Center(
           child: Text(
             _loadError != null
-                ? 'No se pudo cargar la sesión'
-                : 'Sesión no encontrada',
+                ? context.l10n.scoringLoadFailed
+                : context.l10n.scoringNotFound,
           ),
         ),
       );
@@ -151,15 +156,20 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
     final ri = s.currentRoundIndex;
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.name ?? (s.mode.scored ? 'Tiro conteado' : s.mode.label)),
+        title: Text(
+          s.name ??
+              (s.mode.scored
+                  ? context.l10n.homeUntitledScored
+                  : context.l10n.mode(s.mode)),
+        ),
         actions: [
           IconButton(
-            tooltip: 'Deshacer última flecha',
+            tooltip: context.l10n.scoringUndoTooltip,
             // En una sesión terminada no se deshace sin querer.
             onPressed: s.arrowCount == 0 || s.isComplete
                 ? null
                 : () => ref.read(activeSessionProvider.notifier).undo(),
-            icon: const Icon(Icons.undo),
+            icon: const Icon(AppIcons.undo),
           ),
         ],
       ),
@@ -184,16 +194,16 @@ class _ScoringScreenState extends ConsumerState<ScoringScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: SegmentedButton<bool>(
                   showSelectedIcon: false,
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: false,
-                      icon: Icon(Icons.dialpad),
-                      label: Text('Numérica'),
+                      icon: const Icon(AppIcons.keypad),
+                      label: Text(context.l10n.scoringEntryKeypad),
                     ),
                     ButtonSegment(
                       value: true,
-                      icon: Icon(Icons.gps_fixed),
-                      label: Text('Posición'),
+                      icon: const Icon(AppIcons.tapTarget),
+                      label: Text(context.l10n.scoringEntryPosition),
                     ),
                   ],
                   selected: {_positionMode},
@@ -255,12 +265,16 @@ class _TotalsBar extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'de ${session.maxScore} · ${session.arrowCount}/${session.plannedArrows} flechas',
+                  context.l10n.scoringTotalsSub(
+                    session.maxScore,
+                    session.arrowCount,
+                    session.plannedArrows,
+                  ),
                   style: TextStyle(color: cs.onPrimaryContainer),
                 ),
                 if (session.compoundInnerTen)
                   Text(
-                    'Compuesto en sala: solo puntúa 10 el 10 interior',
+                    context.l10n.scoringCompoundIndoorNote,
                     style: TextStyle(
                       color: cs.onPrimaryContainer,
                       fontSize: 11,
@@ -273,11 +287,14 @@ class _TotalsBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                avg.toStringAsFixed(2),
+                context.fmt.number(avg, 2),
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(color: cs.onPrimaryContainer),
               ),
-              Text('media', style: TextStyle(color: cs.onPrimaryContainer)),
+              Text(
+                context.l10n.scoringAverage,
+                style: TextStyle(color: cs.onPrimaryContainer),
+              ),
             ],
           ),
         ],
@@ -311,7 +328,11 @@ class _EndsList extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Tanda ${ri + 1} · ${r.spec.distanceM} m · ${r.spec.face.name}',
+                  context.l10n.scoringRoundHeader(
+                    ri + 1,
+                    context.l10n.commonMeters('${r.spec.distanceM}'),
+                    context.l10n.face(r.spec.face),
+                  ),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
@@ -423,7 +444,9 @@ class _ArrowChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = scored ? arrowColor(arrow) : const Color(0xFFCFD8DC);
+    final c = scored
+        ? arrowColor(arrow)
+        : context.colors.surfaceContainerHighest;
     return Container(
       width: 30,
       height: 30,
@@ -431,7 +454,7 @@ class _ArrowChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: c,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.black26),
+        border: Border.all(color: context.appColors.chipBorder),
       ),
       child: FittedBox(
         child: Text(
@@ -461,9 +484,9 @@ class _EmptyChip extends StatelessWidget {
   );
 }
 
-String _semanticLabel(Arrow k, bool innerTen) {
-  if (k.isMiss) return 'Fallo';
-  if (k.isX) return innerTen ? '10 interior' : 'X';
+String _semanticLabel(BuildContext context, Arrow k, bool innerTen) {
+  if (k.isMiss) return context.l10n.keypadMiss;
+  if (k.isX) return innerTen ? context.l10n.keypadInnerTen : 'X';
   return '${k.value}';
 }
 
@@ -495,13 +518,13 @@ class _Keypad extends ConsumerWidget {
             for (final k in keys)
               Semantics(
                 button: true,
-                label: _semanticLabel(k, innerTen),
+                label: _semanticLabel(context, k, innerTen),
                 excludeSemantics: true,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: arrowColor(k),
                     foregroundColor: onColor(arrowColor(k)),
-                    side: const BorderSide(color: Colors.black26),
+                    side: BorderSide(color: context.appColors.chipBorder),
                     padding: EdgeInsets.zero,
                   ),
                   onPressed: () =>
@@ -537,18 +560,21 @@ class _FinishedBar extends StatelessWidget {
           children: [
             Text(
               session.mode.scored
-                  ? "Sesión completada: ${session.total}/${session.maxScore}"
-                  : "Sesión completada: ${session.arrowCount} impactos",
+                  ? context.l10n.scoringCompletedScored(
+                      session.total,
+                      session.maxScore,
+                    )
+                  : context.l10n.scoringCompletedUnscored(session.arrowCount),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: () => context.go(detailPath(session.id)),
-              icon: const Icon(Icons.bar_chart),
+              icon: const Icon(AppIcons.histogram),
               label: Text(
                 session.mode == ShootingMode.arrowSelection
-                    ? 'Ver ranking de flechas'
-                    : 'Ver resumen y compartir',
+                    ? context.l10n.scoringViewRanking
+                    : context.l10n.scoringViewSummary,
               ),
             ),
           ],
@@ -592,7 +618,10 @@ class _UnscoredBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${session.arrowCount}/${session.plannedArrows} impactos',
+                  context.l10n.scoringImpactsProgress(
+                    session.arrowCount,
+                    session.plannedArrows,
+                  ),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     color: cs.onPrimaryContainer,
                     fontWeight: FontWeight.bold,
@@ -600,8 +629,13 @@ class _UnscoredBar extends StatelessWidget {
                 ),
                 Text(
                   profile.isEmpty
-                      ? '${session.mode.label} · sin puntuar'
-                      : '${session.mode.label} · $profile',
+                      ? context.l10n.scoringModeUnscored(
+                          context.l10n.mode(session.mode),
+                        )
+                      : context.l10n.scoringModeWithProfile(
+                          context.l10n.mode(session.mode),
+                          profile,
+                        ),
                   style: style,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -612,14 +646,18 @@ class _UnscoredBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                radius == null ? '—' : '${radius.toStringAsFixed(1)} cm',
+                radius == null
+                    ? context.l10n.commonDash
+                    : context.l10n.commonCentimeters(
+                        context.fmt.number(radius, 1),
+                      ),
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(color: cs.onPrimaryContainer),
               ),
               Text(
                 session.mode == ShootingMode.training && excluded > 0
-                    ? 'radio medio · $excluded atípico${excluded == 1 ? '' : 's'}'
-                    : 'radio medio',
+                    ? context.l10n.scoringMeanRadiusOutliers(excluded)
+                    : context.l10n.scoringMeanRadius,
                 style: style,
               ),
             ],

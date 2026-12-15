@@ -7,6 +7,22 @@ import '../domain/session_models.dart';
 import '../domain/session_validation.dart';
 import 'database.dart';
 
+/// Motivo por el que se rechaza una copia; la UI lo traduce.
+enum BackupError {
+  tooLarge,
+  invalidJson,
+  notABackup,
+  newerVersion,
+  tooManySessions,
+}
+
+/// Copia rechazada. Sigue siendo una [FormatException] para quien la capture
+/// de forma genérica; [code] permite mostrar el mensaje en el idioma activo.
+class BackupFormatException extends FormatException {
+  const BackupFormatException(this.code) : super('Invalid backup');
+  final BackupError code;
+}
+
 /// Resultado de importar una copia de seguridad.
 class ImportResult {
   const ImportResult({
@@ -169,25 +185,23 @@ class SessionRepository {
   /// Lanza [FormatException] si el texto no es válido o es demasiado grande.
   Future<ImportResult> importJson(String text) async {
     if (text.length > maxImportChars) {
-      throw const FormatException('La copia es demasiado grande');
+      throw const BackupFormatException(BackupError.tooLarge);
     }
     final Object? data;
     try {
       data = jsonDecode(text);
     } on FormatException {
-      throw const FormatException('El texto no es un JSON válido');
+      throw const BackupFormatException(BackupError.invalidJson);
     }
     final List items;
     List bowItems = const [], arrowItems = const [];
     if (data is Map<String, dynamic> && data['sessions'] is List) {
       if (data['format'] != backupFormat) {
-        throw const FormatException('No es una copia de Archery Tracking');
+        throw const BackupFormatException(BackupError.notABackup);
       }
       final v = data['version'];
       if (v is! int || v > backupVersion) {
-        throw const FormatException(
-          'La copia es de una versión más nueva de la app',
-        );
+        throw const BackupFormatException(BackupError.newerVersion);
       }
       items = data['sessions'] as List;
       if (data['bowProfiles'] is List) bowItems = data['bowProfiles'] as List;
@@ -197,10 +211,10 @@ class SessionRepository {
     } else if (data is Map<String, dynamic> && data.containsKey('rounds')) {
       items = [data];
     } else {
-      throw const FormatException('No es una copia de Archery Tracking');
+      throw const BackupFormatException(BackupError.notABackup);
     }
     if (items.length > maxImportSessions) {
-      throw const FormatException('La copia tiene demasiadas sesiones');
+      throw const BackupFormatException(BackupError.tooManySessions);
     }
 
     var imported = 0, updated = 0, kept = 0, skipped = 0;

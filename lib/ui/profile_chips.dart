@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/session_models.dart';
+import '../l10n/l10n.dart';
+import 'app_icons.dart';
+import 'equipment_text.dart';
+import 'theme/tokens.dart';
 
 /// Chips con el modo y el equipo usado en una sesión (instantánea guardada en
 /// la propia sesión, no el perfil actual).
@@ -14,28 +18,23 @@ class ProfileChips extends StatelessWidget {
     final arrow = session.arrowProfile;
     return Wrap(
       spacing: 6,
-      runSpacing: 4,
+      runSpacing: Gap.xs,
       children: [
         Chip(
-          avatar: Icon(
-            session.mode.scored ? Icons.emoji_events_outlined : Icons.adjust,
-            size: 16,
-          ),
-          label: Text(session.mode.label),
+          avatar: Icon(AppIcons.mode(session.mode), size: IconSizes.sm),
+          label: Text(context.l10n.mode(session.mode)),
           visualDensity: VisualDensity.compact,
         ),
         if (bow != null)
           Chip(
-            avatar: const Icon(Icons.architecture, size: 16),
-            label: Text(
-              bow.summary.isEmpty ? bow.name : '${bow.name} · ${bow.summary}',
-            ),
+            avatar: const BowGlyph(size: 16),
+            label: Text(context.bowLabel(bow)),
             visualDensity: VisualDensity.compact,
           ),
         if (arrow != null)
           Chip(
-            avatar: const Icon(Icons.arrow_right_alt, size: 16),
-            label: Text('${arrow.name} · ${arrow.summary}'),
+            avatar: const ArrowGlyph(size: 16),
+            label: Text(context.arrowLabel(arrow)),
             visualDensity: VisualDensity.compact,
           ),
       ],

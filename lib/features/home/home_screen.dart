@@ -1,216 +1,172 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../app.dart';
 import '../../domain/session_models.dart';
+import '../../l10n/l10n.dart';
 import '../../providers.dart';
+import '../../ui/app_icons.dart';
+import '../../ui/format.dart';
+import '../../ui/logo.dart';
+import '../../ui/theme/tokens.dart';
+import '../../ui/widgets.dart';
 
-String _fmtDate(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-
+/// Inicio: resumen de actividad, accesos rápidos, sesiones en curso y
+/// historial.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final sessions = ref.watch(sessionsProvider);
+    final hasSessions = sessions.value?.isNotEmpty ?? false;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Archery Tracking'),
-        actions: [
-          IconButton(
-            tooltip: 'Equipo',
-            icon: const Icon(Icons.tune),
-            onPressed: () => context.go('/equipment'),
-          ),
-          IconButton(
-            tooltip: 'Entrenar eliminatoria',
-            icon: const Icon(Icons.emoji_events_outlined),
-            onPressed: () => context.go('/elimination'),
-          ),
-          IconButton(
-            tooltip: 'Estadísticas',
-            icon: const Icon(Icons.show_chart),
-            onPressed: () => context.go('/progress'),
-          ),
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'export') _export(context, ref);
-              if (v == 'import') _import(context, ref);
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'export',
-                child: Text('Exportar copia (JSON)'),
-              ),
-              PopupMenuItem(value: 'import', child: Text('Importar copia')),
-            ],
-          ),
-        ],
+        titleSpacing: Gap.page,
+        title: Row(
+          children: [
+            const AppLogo(size: 32),
+            const SizedBox(width: Gap.md),
+            Flexible(child: Text(l.appName, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/new'),
-        icon: const Icon(Icons.add),
-        label: const Text('Nuevo tiro'),
-      ),
+      floatingActionButton: hasSessions
+          ? FloatingActionButton.extended(
+              onPressed: () => context.go('/new'),
+              icon: const Icon(AppIcons.add),
+              label: Text(l.homeNewSession),
+            )
+          : null,
       body: sessions.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error al cargar: $e')),
+        loading: () => const LoadingView(),
+        error: (_, _) =>
+            LoadErrorView(onRetry: () => ref.invalidate(sessionsProvider)),
         data: (list) {
           if (list.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'Todavía no hay sesiones.\nPulsa «Nuevo tiro» para empezar.',
-                  textAlign: TextAlign.center,
-                ),
+            return EmptyState(
+              icon: const Icon(AppIcons.target),
+              title: l.homeEmptyTitle,
+              message: l.homeEmptyBody,
+              action: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: Gap.sm,
+                runSpacing: Gap.sm,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => context.go('/new'),
+                    icon: const Icon(AppIcons.add),
+                    label: Text(l.homeNewSession),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/elimination'),
+                    icon: const Icon(AppIcons.elimination),
+                    label: Text(l.homeQuickElimination),
+                  ),
+                ],
               ),
             );
           }
           final inProgress = list.where((s) => !s.isComplete).toList();
           final done = list.where((s) => s.isComplete).toList();
           return ListView(
-            padding: const EdgeInsets.only(bottom: 88),
+            padding: const EdgeInsets.only(bottom: 96),
             children: [
-              if (inProgress.isNotEmpty) ...[
-                const _Header('En curso'),
-                for (final s in inProgress)
-                  _SessionTile(session: s, resume: true),
-              ],
-              if (done.isNotEmpty) ...[
-                const _Header('Sesiones'),
-                for (final s in done) _SessionTile(session: s),
-              ],
+              ContentWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Overview(sessions: list),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+                      child: Card(
+                        child: ListTile(
+                          leading: const Icon(AppIcons.elimination),
+                          title: Text(l.homeQuickElimination),
+                          subtitle: Text(l.homeQuickEliminationHint),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.go('/elimination'),
+                        ),
+                      ),
+                    ),
+                    if (inProgress.isNotEmpty) ...[
+                      SectionHeader(l.homeInProgress),
+                      for (final s in inProgress)
+                        _SessionTile(session: s, resume: true),
+                    ],
+                    if (done.isNotEmpty) ...[
+                      SectionHeader(l.homeRecent),
+                      for (final s in done) _SessionTile(session: s),
+                    ],
+                  ],
+                ),
+              ),
             ],
           );
         },
       ),
     );
   }
-
-  Future<void> _export(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final json = await ref.read(repositoryProvider).exportJson();
-      // Como archivo: un texto grande en un Intent de Android puede superar
-      // el límite del sistema.
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              utf8.encode(json),
-              mimeType: 'application/json',
-              name: 'archery_tracking_backup.json',
-            ),
-          ],
-          fileNameOverrides: const ['archery_tracking_backup.json'],
-          subject: 'Copia de Archery Tracking',
-        ),
-      );
-      await Clipboard.setData(ClipboardData(text: json));
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Copia compartida y copiada al portapapeles'),
-        ),
-      );
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('No se pudo exportar: $e')),
-      );
-    }
-  }
-
-  Future<void> _import(BuildContext context, WidgetRef ref) async {
-    final text = await showDialog<String>(
-      context: context,
-      builder: (_) => const _ImportDialog(),
-    );
-    if (text == null || text.trim().isEmpty || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final r = await ref.read(repositoryProvider).importJson(text);
-      final parts = [
-        if (r.imported > 0) '${r.imported} nuevas',
-        if (r.updated > 0) '${r.updated} actualizadas',
-        if (r.keptLocal > 0)
-          '${r.keptLocal} ya existían (se conservan las locales)',
-        if (r.skipped > 0) '${r.skipped} inválidas omitidas',
-      ];
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            parts.isEmpty ? 'No había sesiones' : parts.join(' · '),
-          ),
-        ),
-      );
-    } on FormatException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('No se pudo importar: $e')),
-      );
-    }
-  }
 }
 
-/// Diálogo propio para que el controlador viva lo mismo que el campo de texto.
-class _ImportDialog extends StatefulWidget {
-  const _ImportDialog();
-
-  @override
-  State<_ImportDialog> createState() => _ImportDialogState();
-}
-
-class _ImportDialogState extends State<_ImportDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+/// Tres cifras de actividad. Solo cuentan para la media las sesiones de
+/// competición (las de entrenamiento no se puntúan).
+class _Overview extends StatelessWidget {
+  const _Overview({required this.sessions});
+  final List<ArcherySession> sessions;
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Importar copia'),
-      content: TextField(
-        controller: _controller,
-        maxLines: 8,
-        decoration: const InputDecoration(
-          hintText: 'Pega aquí el JSON exportado',
-          border: OutlineInputBorder(),
+    final l = context.l10n;
+    final f = context.fmt;
+    final since = DateTime.now().subtract(const Duration(days: 30));
+    final recent = sessions.where((s) => !s.date.isBefore(since));
+    final arrows30 = recent.fold<int>(0, (n, s) => n + s.arrowCount);
+    var points = 0;
+    var scoredArrows = 0;
+    for (final s in recent.where((s) => s.mode.scored)) {
+      points += s.total;
+      scoredArrows += s.arrowCount;
+    }
+    final tiles = [
+      StatTile(
+        label: l.homeStatSessions,
+        value: f.number(sessions.length),
+        icon: AppIcons.calendar,
+      ),
+      StatTile(
+        label: l.homeStatArrows30,
+        value: f.number(arrows30),
+        caption: l.homeStatLast30,
+        icon: AppIcons.target,
+      ),
+      StatTile(
+        label: l.homeStatAvg30,
+        value: scoredArrows == 0
+            ? l.commonDash
+            : f.number(points / scoredArrows, 2),
+        caption: l.homeStatLast30,
+        icon: AppIcons.competition,
+      ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.md),
+      // Tres tarjetas de la misma altura aunque una etiqueta ocupe dos líneas.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < tiles.length; i++) ...[
+              if (i > 0) const SizedBox(width: Gap.sm),
+              Expanded(child: tiles[i]),
+            ],
+          ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Importar'),
-        ),
-      ],
     );
   }
-}
-
-class _Header extends StatelessWidget {
-  const _Header(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-  );
 }
 
 class _SessionTile extends ConsumerWidget {
@@ -220,19 +176,25 @@ class _SessionTile extends ConsumerWidget {
   final bool resume;
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿Borrar sesión?'),
-        content: const Text('Esta acción no se puede deshacer.'),
+        icon: const Icon(AppIcons.delete),
+        title: Text(l.homeDeleteSessionTitle),
+        content: Text(l.commonDeleteIrreversible),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text(l.commonCancel),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Borrar'),
+            child: Text(l.commonDelete),
           ),
         ],
       ),
@@ -248,34 +210,43 @@ class _SessionTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final cs = context.colors;
     final s = session;
-    final dist = s.rounds
-        .map((r) => '${r.spec.distanceM} m')
-        .toSet()
-        .join(' / ');
+    final dist = l.distances(s);
+    final details = [
+      context.fmt.date(s.date),
+      l.mode(s.mode),
+      // Sin nombre, el título ya dice arco y distancia.
+      if (s.name != null) ...[l.bowType(s.bow), dist],
+      ?s.bowProfile?.name,
+      ?s.arrowProfile?.name,
+      if (resume) l.homeSessionProgress(s.arrowCount, s.plannedArrows),
+    ];
     return ListTile(
-      leading: Icon(
-        resume
-            ? Icons.play_circle_outline
-            : (s.mode.scored ? Icons.sports_score : Icons.adjust),
+      leading: CircleAvatar(
+        backgroundColor: resume ? cs.primaryContainer : cs.surfaceContainerHigh,
+        foregroundColor: resume ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+        child: Icon(resume ? AppIcons.resume : AppIcons.mode(s.mode)),
       ),
-      title: Text(s.name ?? '${s.bow.label} · $dist'),
-      subtitle: Text(
-        '${_fmtDate(s.date)} · ${s.mode.label} · ${s.bow.label} · $dist'
-        '${s.bowProfile == null ? '' : ' · ${s.bowProfile!.name}'}'
-        '${s.arrowProfile == null ? '' : ' · ${s.arrowProfile!.name}'}'
-        '${resume ? ' · ${s.arrowCount}/${s.plannedArrows} flechas' : ''}',
+      title: Text(
+        s.name ?? '${l.bowType(s.bow)} · $dist',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
+      subtitle: Text(details.join(' · ')),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            s.mode.scored ? '${s.total}/${s.maxScore}' : '${s.arrowCount} imp.',
-            style: Theme.of(context).textTheme.titleMedium,
+            s.mode.scored
+                ? '${s.total}/${s.maxScore}'
+                : l.commonImpacts(s.arrowCount),
+            style: AppText.numeric(context.text.titleSmall),
           ),
           IconButton(
-            tooltip: 'Borrar sesión',
-            icon: const Icon(Icons.delete_outline),
+            tooltip: l.homeDeleteSessionTooltip,
+            icon: const Icon(AppIcons.delete),
             onPressed: () => _confirmDelete(context, ref),
           ),
         ],

@@ -8,6 +8,9 @@ import 'package:archery_tracking/providers.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_app.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 Future<void> settle(WidgetTester tester) async {
@@ -44,7 +47,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [databaseProvider.overrideWithValue(db)],
-          child: const MaterialApp(home: ScoringScreen(sessionId: 'pos1')),
+          child: testApp(const ScoringScreen(sessionId: 'pos1')),
         ),
       );
       await settle(tester);

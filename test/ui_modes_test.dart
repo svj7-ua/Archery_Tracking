@@ -16,6 +16,9 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_app.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 Future<void> settle(WidgetTester tester) async {
@@ -80,7 +83,7 @@ ArcherySession filled(
 
 Widget app(AppDatabase db, Widget home) => ProviderScope(
   overrides: [databaseProvider.overrideWithValue(db)],
-  child: MaterialApp(home: home),
+  child: testApp(home),
 );
 
 void main() {
@@ -203,7 +206,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: ProgressScreen()),
+        child: testApp(const ProgressScreen()),
       ),
     );
     await settle(tester);
@@ -252,7 +255,7 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await settle(tester);
     expect(find.text('Arco B'), findsOneWidget);
-    expect(find.textContaining('38 lb · 22.5 cm'), findsOneWidget);
+    expect(find.textContaining('38 lb · 22,5 cm'), findsOneWidget);
 
     await tester.tap(find.text('Arco B'));
     await settle(tester);

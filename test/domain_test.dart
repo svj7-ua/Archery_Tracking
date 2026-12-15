@@ -11,11 +11,17 @@ import 'package:archery_tracking/domain/session_validation.dart';
 import 'package:archery_tracking/domain/share_text.dart';
 import 'package:archery_tracking/domain/stats.dart';
 import 'package:archery_tracking/domain/target_faces.dart';
+import 'package:archery_tracking/l10n/gen/app_localizations.dart';
+import 'package:flutter/painting.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 List<Arrow> a3(int a, int b, int c) => [Arrow(a), Arrow(b), Arrow(c)];
 
+final _es = lookupAppLocalizations(const Locale('es'));
+
 void main() {
+  setUpAll(() => initializeDateFormatting('es'));
   group('geometría de dianas', () {
     test('radios de la diana de 122 cm', () {
       expect(wa122.ringWidthCm, 6.1);
@@ -305,7 +311,7 @@ void main() {
           .withArrow(scoreArrow(wa122, 2, 3))
           .withArrow(scoreArrow(wa122, 8, 1))
           .withArrow(const Arrow(7));
-      final t = buildShareText(s);
+      final t = buildShareText(s, _es, 'es');
       expect(t, contains('Entreno'));
       expect(t, contains('11/12/2026'));
       expect(t, contains('Total: 26/30'));
@@ -464,14 +470,14 @@ void main() {
     }
 
     test('la negrita es * en WhatsApp y ** en Discord', () {
-      final wa = buildShareText(two());
-      final dc = buildShareText(two(), discord: true);
+      final wa = buildShareText(two(), _es, 'es');
+      final dc = buildShareText(two(), _es, 'es', discord: true);
       expect(wa, contains('*Total: '));
       expect(wa, isNot(contains('**')));
       expect(dc, contains('**Total: '));
     });
     test('la agrupación va por tanda, no mezclada', () {
-      final t = buildShareText(two());
+      final t = buildShareText(two(), _es, 'es');
       expect(t, contains('Tanda 1: 2 flechas'));
       expect(t, contains('Tanda 2: 2 flechas'));
     });

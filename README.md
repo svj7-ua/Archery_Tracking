@@ -1,4 +1,4 @@
-# Archery Tracking
+# Archery Tracker
 
 App de tiro con arco (Flutter) para registrar tiros conteados según la normativa
 de World Archery, seguir el progreso, compartir resultados y entrenar
@@ -23,13 +23,18 @@ eliminatorias contra un rival simulado. Android primero; iOS y escritorio
 - **Eliminatoria** (no se guarda): sets de 3 flechas (2 pts por set, 1 por
   empate, gana el primero a 6, desempate a 5-5) o acumulada de compuesto
   (5×3 flechas); rival simulado de 5 niveles (principiante → olímpico).
+- **Interfaz**: tema claro, oscuro o del sistema e idioma español/inglés
+  (Ajustes); se aplican al momento y se recuerdan entre sesiones.
 
 ## Estructura
 
 ```
 lib/domain/    reglas puras (dianas, puntuación, sesiones, stats, matches, rival)
 lib/data/      Drift + repositorio (importación validada)
-lib/features/  pantallas: home, session_setup, scoring, history, elimination
+lib/features/  pantallas: home, shell (navegación), settings, session_setup, scoring,
+               history, equipment, elimination
+lib/l10n/      traducciones: src/*_{en,es}.json → app_*.arb (tool/merge_arb.dart)
+lib/ui/        sistema de diseño: tema y tokens, iconos, logo, widgets comunes
 lib/widgets/   pintado de la diana
 test/          tests de dominio, repositorio y pantallas
 ```
@@ -42,7 +47,7 @@ test/          tests de dominio, repositorio y pantallas
    `build/app/outputs/flutter-apk/app-release.apk` al móvil.
 2. En el móvil, abre el archivo y permite «Instalar apps de origen
    desconocido» para la app desde la que lo abras (Ajustes → Seguridad).
-3. Pulsa **Instalar** y abre «Archery Tracking».
+3. Pulsa **Instalar** y abre «Archery Tracker».
 
 ### Opción B: ejecutar desde el código (móvil conectado o emulador)
 
@@ -86,6 +91,8 @@ desarrollador** de Windows activado (`start ms-settings:developers`).
 ```powershell
 flutter pub get
 dart run build_runner build      # regenera lib/data/database.g.dart si cambia el esquema
+dart run tool/merge_arb.dart; flutter gen-l10n   # tras editar lib/l10n/src/*.json
+flutter test tool/generate_icons_test.dart        # regenera los iconos de la app
 flutter analyze
 flutter test
 flutter run                      # móvil/emulador Android conectado

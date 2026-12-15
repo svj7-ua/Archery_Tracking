@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/scoring.dart';
 import '../domain/stats.dart';
 import '../domain/target_faces.dart';
+import '../l10n/l10n.dart';
+import '../ui/format.dart';
+import '../ui/theme/tokens.dart';
 
 /// Colores de los anillos según el valor (WA): blanco 1-2, negro 3-4,
 /// azul 5-6, rojo 7-8, amarillo 9-10.
@@ -29,11 +32,15 @@ class TargetPainter extends CustomPainter {
     this.group,
     this.crosshair = false,
     this.marks = const [],
+    this.palette = AppColors.light,
   });
 
   final TargetFace face;
   final double pxPerCm;
   final Offset viewCenterCm;
+
+  /// Colores que se adaptan al tema (fondo, centro del grupo, marca pendiente).
+  final AppColors palette;
 
   /// Flechas ya clavadas (solo las que tienen posición).
   final List<Arrow> arrows;
@@ -60,7 +67,7 @@ class TargetPainter extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xFFECEFF1),
+      Paint()..color = palette.targetBackdrop,
     );
     final c = _px(size, 0, 0);
 
@@ -102,12 +109,22 @@ class TargetPainter extends CustomPainter {
     for (final m in marks) {
       final p = _px(size, m.xCm, m.yCm);
       if (m.hollow) {
+        // Halo oscuro bajo el anillo: se ve igual sobre anillos claros y
+        // oscuros.
         canvas.drawCircle(
           p,
-          5,
+          5.5,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
+            ..strokeWidth = 4.5
+            ..color = const Color(0x99000000),
+        );
+        canvas.drawCircle(
+          p,
+          5.5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5
             ..color = m.color,
         );
       } else {
@@ -122,7 +139,7 @@ class TargetPainter extends CustomPainter {
       final paint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = const Color(0xFFD500F9);
+        ..color = palette.groupCenter;
       canvas.drawCircle(p, math.max(g.meanRadiusCm * pxPerCm, 3), paint);
       canvas.drawLine(p.translate(-8, 0), p.translate(8, 0), paint);
       canvas.drawLine(p.translate(0, -8), p.translate(0, 8), paint);
@@ -134,9 +151,9 @@ class TargetPainter extends CustomPainter {
       final mark = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = Colors.greenAccent.shade700;
+        ..color = palette.pendingMarker;
       canvas.drawCircle(p, 7, mark);
-      canvas.drawCircle(p, 1.5, Paint()..color = Colors.greenAccent.shade700);
+      canvas.drawCircle(p, 1.5, Paint()..color = palette.pendingMarker);
     }
 
     if (crosshair) {
@@ -156,6 +173,7 @@ class TargetPainter extends CustomPainter {
       old.viewCenterCm != viewCenterCm ||
       old.markerCm != markerCm ||
       old.crosshair != crosshair ||
+      old.palette != palette ||
       old.group != group ||
       !identical(old.marks, marks) ||
       old.arrows.length != arrows.length ||
@@ -199,11 +217,14 @@ class ImpactMap extends StatelessWidget {
     ];
     final pxPerCm = (size / 2) / (face.scoringRadiusCm * 1.1);
     final g = computeGroup(shown);
+    final l = context.l10n;
     return Semantics(
       label: g == null
-          ? 'Mapa de impactos sin flechas con posición'
-          : 'Mapa de impactos: ${g.n} flechas, dispersión media '
-                '${g.meanRadiusCm.toStringAsFixed(1)} centímetros',
+          ? l.targetImpactMapEmpty
+          : l.targetImpactMapSummary(
+              l.commonArrows(g.n),
+              context.fmt.number(g.meanRadiusCm, 1),
+            ),
       child: SizedBox(
         width: size,
         height: size,
@@ -216,6 +237,7 @@ class ImpactMap extends StatelessWidget {
               arrows: shown,
               group: g,
               marks: marks,
+              palette: context.appColors,
             ),
           ),
         ),
@@ -223,6 +245,20 @@ class ImpactMap extends StatelessWidget {
     );
   }
 }
+
+/// Colores para marcas sobre la diana (flechas del ranking): fijos en ambos
+/// temas, elegidos para distinguirse de los anillos WA (amarillo, rojo, azul,
+/// negro, blanco); cada marca lleva además un borde blanco.
+const targetMarkerColors = <Color>[
+  Color(0xFF8E24AA),
+  Color(0xFF00897B),
+  Color(0xFFF4511E),
+  Color(0xFFD81B60),
+  Color(0xFF6D4C41),
+  Color(0xFF7CB342),
+  Color(0xFF00ACC1),
+  Color(0xFF3949AB),
+];
 
 /// Impacto dibujado con un color propio. [hollow] = excluido (atípico): se
 /// sigue viendo, pero como anillo vacío.

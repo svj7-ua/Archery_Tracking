@@ -4,12 +4,17 @@ import 'target_faces.dart';
 /// Plantilla rápida: rellena la configuración de la sesión (editable).
 class RoundTemplate {
   const RoundTemplate({
+    required this.id,
     required this.name,
     required this.rounds,
     this.indoor = false,
     this.bows = BowType.values,
   });
 
+  /// Identificador estable; el nombre visible se traduce en la UI.
+  final String id;
+
+  /// Nombre por defecto (español), solo de referencia.
   final String name;
   final List<RoundSpec> rounds;
   final bool indoor;
@@ -20,6 +25,7 @@ class RoundTemplate {
 
 const roundTemplates = <RoundTemplate>[
   RoundTemplate(
+    id: 'r70',
     name: 'Ronda 70 m (72 flechas)',
     bows: [BowType.recurve],
     rounds: [
@@ -28,6 +34,7 @@ const roundTemplates = <RoundTemplate>[
     ],
   ),
   RoundTemplate(
+    id: 'c50',
     name: 'Ronda 50 m compuesto (72 flechas)',
     bows: [BowType.compound],
     rounds: [
@@ -36,6 +43,7 @@ const roundTemplates = <RoundTemplate>[
     ],
   ),
   RoundTemplate(
+    id: 'b50',
     name: 'Ronda 50 m desnudo (72 flechas)',
     bows: [BowType.barebow],
     rounds: [
@@ -44,6 +52,7 @@ const roundTemplates = <RoundTemplate>[
     ],
   ),
   RoundTemplate(
+    id: 'i18t',
     name: 'Sala 18 m triple (60 flechas)',
     indoor: true,
     bows: [BowType.recurve, BowType.compound],
@@ -53,6 +62,7 @@ const roundTemplates = <RoundTemplate>[
     ],
   ),
   RoundTemplate(
+    id: 'i18',
     name: 'Sala 18 m diana única (60 flechas)',
     indoor: true,
     rounds: [
@@ -61,6 +71,7 @@ const roundTemplates = <RoundTemplate>[
     ],
   ),
   RoundTemplate(
+    id: 'i25',
     name: 'Sala 25 m (60 flechas)',
     indoor: true,
     rounds: [
@@ -69,6 +80,7 @@ const roundTemplates = <RoundTemplate>[
     ],
   ),
   RoundTemplate(
+    id: 'r1440',
     name: 'Ronda 1440 (144 flechas)',
     bows: [BowType.recurve],
     rounds: [

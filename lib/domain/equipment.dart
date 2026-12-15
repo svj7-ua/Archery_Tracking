@@ -78,12 +78,6 @@ class BowProfile {
     extra: extra,
   );
 
-  /// Resumen corto para chips y listas.
-  String get summary => [
-    if (drawWeightLbs != null) '${_fmt(drawWeightLbs!)} lb',
-    if (braceHeightCm != null) '${_fmt(braceHeightCm!)} cm',
-  ].join(' · ');
-
   Map<String, dynamic> toJson() => {
     'id': id,
     'rev': rev,
@@ -202,12 +196,6 @@ class ArrowProfile {
     pointWeightGr: pointWeightGr,
     extra: extra,
   );
-  String get summary => [
-    if (spine != null && spine!.isNotEmpty) 'spine $spine',
-    if (pointWeightGr != null) 'punta ${_fmt(pointWeightGr!)} gr',
-    '$count flechas',
-  ].join(' · ');
-
   Map<String, dynamic> toJson() => {
     'id': id,
     'rev': rev,
@@ -236,9 +224,6 @@ class ArrowProfile {
     extra: _extra(j['extra']),
   );
 }
-
-String _fmt(double v) =>
-    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
 bool _mapEq(Map<String, Object> a, Map<String, Object> b) =>
     a.length == b.length && a.entries.every((e) => b[e.key] == e.value);

@@ -92,25 +92,32 @@ class ArrowRanking {
   List<ArrowRank> get top6 => eligible.take(6).toList();
   List<ArrowRank> get top3 => eligible.take(3).toList();
 
-  /// Texto de aviso si los datos no bastan para un Top 6 / Top 3 fiable;
-  /// null si todo está en orden.
-  String? get warning {
+  /// Aviso si los datos no bastan para un Top 6 / Top 3 fiable; null si todo
+  /// está en orden. La interfaz lo traduce; los números salen de
+  /// `eligible.length` y [rankMinShots].
+  RankingWarning? get warningCode {
     final el = eligible;
-    if (entries.isEmpty) return 'Aún no hay impactos registrados.';
-    if (el.length < 3) {
-      return 'Datos insuficientes: hacen falta al menos 3 flechas con '
-          '$rankMinShots o más impactos (hay ${el.length}).';
-    }
-    if (el.length < 6) {
-      return 'Datos insuficientes para el Top 6: solo ${el.length} flechas '
-          'tienen $rankMinShots o más impactos.';
-    }
-    if (el.take(6).any((e) => !e.reliable)) {
-      return 'Hay flechas del Top 6 con datos de una sola sesión '
-          '(provisional). Repite la selección en otro día para confirmar.';
-    }
+    if (entries.isEmpty) return RankingWarning.noImpacts;
+    if (el.length < 3) return RankingWarning.insufficientData;
+    if (el.length < 6) return RankingWarning.insufficientTop6;
+    if (el.take(6).any((e) => !e.reliable)) return RankingWarning.provisional;
     return null;
   }
+}
+
+/// Motivo por el que el ranking no es del todo fiable.
+enum RankingWarning {
+  /// Aún no hay impactos numerados.
+  noImpacts,
+
+  /// Menos de 3 flechas con [rankMinShots] impactos.
+  insufficientData,
+
+  /// Entre 3 y 5 flechas con datos suficientes: no hay Top 6.
+  insufficientTop6,
+
+  /// Alguna flecha del Top 6 tiene datos de una sola sesión.
+  provisional,
 }
 
 /// Calcula el ranking con las tandas de [samples] (se ignoran las que no sean
