@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Preferencias de interfaz del dispositivo (no van en la copia de
-/// seguridad). Ver ADR-002.
+/// seguridad).
 @immutable
 class AppPreferences {
   const AppPreferences({this.themeMode = ThemeMode.system, this.language});

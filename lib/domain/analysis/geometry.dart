@@ -1,5 +1,5 @@
 /// Estadística de agrupaciones (dominio puro). Metodología documentada en
-/// `.claude/docs/design/001-feature-expansion.md`.
+/// README.md («Statistics»).
 ///
 /// Unidades: los puntos están en cm sobre la diana. Para comparar grupos de
 /// distintas distancias se usa el **mrad** (milirradián): 1 mrad = 1 mm a

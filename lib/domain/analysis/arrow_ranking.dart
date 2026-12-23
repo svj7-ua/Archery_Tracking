@@ -1,5 +1,5 @@
 /// Ranking de flechas individuales de un perfil (Top 6 clasificación, Top 3
-/// eliminatorias). Metodología en `.claude/docs/design/001-feature-expansion.md`.
+/// eliminatorias). Metodología:
 ///
 /// 1. Solo cuentan las tandas de sesiones «selección de flechas» cuyo perfil
 ///    de flechas es la configuración elegida (`id#rev`).
