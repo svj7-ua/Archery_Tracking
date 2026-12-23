@@ -165,18 +165,24 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             segments: [
               ButtonSegment(
                 value: ShootingMode.competition,
-                icon: Icon(AppIcons.mode(ShootingMode.competition)),
-                label: Text(l.setupModeShortCompetition),
+                label: _ModeLabel(
+                  icon: AppIcons.mode(ShootingMode.competition),
+                  text: l.setupModeShortCompetition,
+                ),
               ),
               ButtonSegment(
                 value: ShootingMode.training,
-                icon: Icon(AppIcons.mode(ShootingMode.training)),
-                label: Text(l.setupModeShortTraining),
+                label: _ModeLabel(
+                  icon: AppIcons.mode(ShootingMode.training),
+                  text: l.setupModeShortTraining,
+                ),
               ),
               ButtonSegment(
                 value: ShootingMode.arrowSelection,
-                icon: Icon(AppIcons.mode(ShootingMode.arrowSelection)),
-                label: Text(l.setupModeShortArrowSelection),
+                label: _ModeLabel(
+                  icon: AppIcons.mode(ShootingMode.arrowSelection),
+                  text: l.setupModeShortArrowSelection,
+                ),
               ),
             ],
             selected: {_mode},
@@ -510,4 +516,25 @@ T? _find<T extends Object>(List<T>? list, String? id) {
     if (pid == id) return p;
   }
   return null;
+}
+
+/// Icono sobre el texto: en un móvil cada segmento es demasiado estrecho para
+/// ponerlos en fila sin partir la palabra. Con letra muy grande, se encoge.
+class _ModeLabel extends StatelessWidget {
+  const _ModeLabel({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(height: Gap.xs),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1)),
+      ],
+    ),
+  );
 }

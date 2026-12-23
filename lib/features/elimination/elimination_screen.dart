@@ -442,6 +442,23 @@ class _EndRow extends StatelessWidget {
   }
 }
 
+/// Nombre del tirador en una columna fija (alinea las flechas de las dos
+/// filas); si no cabe, se encoge en lugar de partirse.
+class _Who extends StatelessWidget {
+  const _Who(this.name);
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 72,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(name, maxLines: 1),
+    ),
+  );
+}
+
 class _Line extends StatelessWidget {
   const _Line({required this.who, required this.arrows, required this.total});
   final String who;
@@ -451,7 +468,7 @@ class _Line extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      SizedBox(width: 48, child: Text(who)),
+      _Who(who),
       for (final a in arrows)
         Padding(
           padding: const EdgeInsets.only(right: 4),
@@ -474,7 +491,7 @@ class _CurrentRow extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       child: Row(
         children: [
-          SizedBox(width: 48, child: Text(context.l10n.elimYou)),
+          _Who(context.l10n.elimYou),
           for (var i = 0; i < 3; i++)
             Padding(
               padding: const EdgeInsets.only(right: 4),
